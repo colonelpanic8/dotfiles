@@ -403,11 +403,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1795906509,
-        "narHash": "sha256-16M8h+sglTL+O0w3WdSpK+pqNP8irf5Wu/IO/2akDJU=",
+        "lastModified": 1795918169,
+        "narHash": "sha256-DAOxgvTZKM5nCedfpsQ1kJeIzWyg/RHcxg5GblsUYso=",
         "owner": "colonelpanic8",
         "repo": "dominion-arena",
-        "rev": "825da0a63325db8623381f7b37807e8bd9bed6f3",
+        "rev": "58061b9d7e4f11afbe224830c289d94ad5790f05",
         "type": "github"
       },
       "original": {
