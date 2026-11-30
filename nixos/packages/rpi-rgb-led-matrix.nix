@@ -14,6 +14,8 @@ stdenv.mkDerivation {
     hash = "sha256-nkmvOTcYRRlVjeLr4+hPNxqckrFYBE33pcbLuLehDN8=";
   };
 
+  patches = [./rpi-rgb-led-matrix-fm6127-parallel.patch];
+
   strictDeps = true;
   enableParallelBuilding = true;
   makeFlags = ["CPU_ARCH_FLAGS=" "AR=${stdenv.cc.targetPrefix}gcc-ar" "MAGICK_CXXFLAGS="];
