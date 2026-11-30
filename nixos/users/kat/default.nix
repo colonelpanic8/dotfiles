@@ -24,6 +24,12 @@ in {
           openssh.authorizedKeys.keys = keys.userKeys.kat;
         };
     })
+    (lib.mkIf cfg.has.dotfiles {
+      home-manager.users.kat.programs.git.settings.user = {
+        name = "Kat Huang";
+        email = "kkathuang@gmail.com";
+      };
+    })
     (lib.mkIf cfg.apps.enable {
       environment.systemPackages = with pkgs; [
         obsidian
