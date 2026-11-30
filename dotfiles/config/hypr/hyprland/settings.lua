@@ -422,7 +422,16 @@ function M.setup(ctx)
     })
 
     hl.window_rule({ match = { class = "^()$", title = "^()$" }, float = true })
-    hl.window_rule({ match = { title = "^(Picture-in-Picture)$" }, float = true })
+    -- Firefox titles its PiP window "Picture-in-Picture"; Chromium and Electron
+    -- use "Picture in picture" with an empty class. Tiled, Chromium fights the
+    -- layout to restore the video's aspect ratio and crops the frame.
+    hl.window_rule({
+      name = "picture-in-picture",
+      match = { title = "^(Picture-in-Picture|Picture in picture)$" },
+      float = true,
+      pin = true,
+      keep_aspect_ratio = true,
+    })
     hl.window_rule({
       name = "github-clone-picker",
       match = { class = "^(com\\.mitchellh\\.ghostty\\.githubclone)$" },
