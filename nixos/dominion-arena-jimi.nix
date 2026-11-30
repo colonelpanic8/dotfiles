@@ -151,4 +151,8 @@ in {
       '';
     };
   };
+
+  # Logs what dominion.games sends about Boons and Hexes, to find why their discard
+  # piles come out wrong. Remove once fixed.
+  systemd.services.dominion.environment.DOMINION_ONLINE_DEBUG = "fate";
 }
