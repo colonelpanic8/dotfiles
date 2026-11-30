@@ -28,18 +28,21 @@
       driver = "codex";
       enabled = true;
       config.binaryPath = "/home/imalison/.t3/codex-voice-debug";
+      usageAccess = "allowed";
     };
     claudeAgent_dean = {
       driver = "claudeAgent";
       displayName = "Dean";
       enabled = true;
       config.homePath = "~/.claude-dean";
+      usageAccess = "allowed";
     };
     codex_alex = {
       driver = "codex";
       displayName = "Alex";
       enabled = true;
       config.homePath = "~/.codex-alex";
+      usageAccess = "allowed";
     };
   };
   # Needed for now because monitors have different refresh rates

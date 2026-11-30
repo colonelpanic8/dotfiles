@@ -11,5 +11,15 @@
     "options": [{ "id": "effort", "value": "low" }]
   },
   "hiddenPullRequestRepositories": ["pingdotgg/t3code"],
-  "linkedEnvironmentsEnabled": true
+  "linkedEnvironmentsEnabled": true,
+  "providerInstances": {
+    "claudeAgent": { "driver": "claudeAgent", "usageAccess": "allowed" },
+    "codex": { "driver": "codex", "usageAccess": "allowed" },
+    "antigravity": { "driver": "antigravity", "usageAccess": "allowed" },
+    "grok": { "driver": "grok", "usageAccess": "allowed" },
+    "pi": { "driver": "pi", "usageAccess": "allowed" },
+    "opencode": { "driver": "opencode", "usageAccess": "allowed" },
+    "muse": { "driver": "muse", "usageAccess": "allowed" },
+    "cursor": { "driver": "cursor", "usageAccess": "allowed" }
+  }
 }

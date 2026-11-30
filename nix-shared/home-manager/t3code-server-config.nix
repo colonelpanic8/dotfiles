@@ -15,6 +15,7 @@ in {
       providerInstances.claudeAgent = lib.mkDefault {
         driver = "claudeAgent";
         config.launchArgs = "--chrome";
+        usageAccess = "allowed";
       };
       # Gemini, served through the Antigravity CLI (`agy acp`). Pinning it keeps
       # T3 from downloading its own copy into ~/.t3/tools on every host.
@@ -23,6 +24,7 @@ in {
         displayName = "Antigravity";
         enabled = true;
         config.binaryPath = "${pkgs.antigravity-cli}/bin/agy";
+        usageAccess = "allowed";
       };
     };
     keybindings = builtins.fromJSON (builtins.readFile ../t3code-keybindings.json);
