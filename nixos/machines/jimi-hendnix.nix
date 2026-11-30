@@ -33,6 +33,22 @@
     exec ${pkgs.curl}/bin/curl -fsS -H "Title: $SMARTD_SUBJECT" -H "Priority: high" -H "Tags: warning" \
       -d "$SMARTD_FULLMESSAGE" http://localhost:2586/${diskAlertsTopic}
   '';
+  # Alerts once per escalation (low, then critical) and again after recovery.
+  rootSpaceAlert = pkgs.writeShellScript "root-space-alert" ''
+    set -euo pipefail
+    avail_gib=$(( $(${pkgs.coreutils}/bin/df --output=avail -B1 / | ${pkgs.coreutils}/bin/tail -1) / 1073741824 ))
+    level=0
+    if [ "$avail_gib" -lt 25 ]; then level=2; elif [ "$avail_gib" -lt 75 ]; then level=1; fi
+    state="$RUNTIME_DIRECTORY/level"
+    previous=$(cat "$state" 2>/dev/null || echo 0)
+    echo "$level" > "$state"
+    [ "$level" -gt "$previous" ] || exit 0
+    priority=high
+    [ "$level" -eq 2 ] && priority=urgent
+    ${pkgs.curl}/bin/curl -fsS -H "Title: jimi-hendnix / is low on space" -H "Priority: $priority" -H "Tags: warning" \
+      -d "$avail_gib GiB free on /. Writes start failing (truncated logs, transcripts, SQLite errors) when it fills." \
+      http://localhost:2586/${diskAlertsTopic}
+  '';
   # OpenZFS master, pinned: releases lag new kernels by weeks. Bump rev, hash
   # and kernelMaxSupportedMajorMinor (Linux-Maximum in the source's META) together.
   zfsDev = {
@@ -102,7 +118,12 @@ in {
     dates = "daily";
     options = "--delete-older-than 7d";
   };
-  nix.settings.auto-optimise-store = true;
+  nix.settings = {
+    auto-optimise-store = true;
+    # GC mid-build instead of filling / (it hit 100% on 2026-11-11 and 2026-11-24).
+    min-free = 50 * 1024 * 1024 * 1024;
+    max-free = 150 * 1024 * 1024 * 1024;
+  };
   myModules.taffybar.aiUsageMode = "both";
   myModules.cache-server = {
     enable = true;
@@ -220,6 +241,24 @@ in {
     enable = true;
     notifications.wall.enable = false;
     defaults.monitored = "-a -n standby -s (S/../.././02|L/../../6/03) -m <nomailer> -M exec ${smartdNtfy}";
+  };
+
+  systemd.services.root-space-alert = {
+    description = "Alert via ntfy when / runs low on space";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = rootSpaceAlert;
+      DynamicUser = true;
+      RuntimeDirectory = "root-space-alert";
+      RuntimeDirectoryPreserve = true;
+    };
+  };
+  systemd.timers.root-space-alert = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "5min";
+    };
   };
 
   fileSystems."/home/kat/Downloads" = {
