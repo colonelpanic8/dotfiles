@@ -695,17 +695,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1794879768,
-        "narHash": "sha256-hx7f5kknwdfth4EDex7La2lKL3ixvYzlm318uCcab0A=",
+        "lastModified": 1796021931,
+        "narHash": "sha256-WTgsTBEJiBjJ+v5fXwwirKpPMnEjozISc9bfhnmk8R0=",
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "e4e6492b88ed03142aeb8cd61f609e8d7a626586",
+        "rev": "d678e6e597842e9fd6e106cb5f6a3d0bbe9e3ede",
         "type": "github"
       },
       "original": {
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "e4e6492b88ed03142aeb8cd61f609e8d7a626586",
+        "rev": "d678e6e597842e9fd6e106cb5f6a3d0bbe9e3ede",
         "type": "github"
       }
     },

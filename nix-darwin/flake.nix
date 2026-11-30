@@ -79,7 +79,7 @@
     # Pin the assembled integration by revision; its flake owns packaging,
     # desktop integration, and the persistent server module.
     t3code = {
-      url = "github:colonelpanic8/t3code/e4e6492b88ed03142aeb8cd61f609e8d7a626586";
+      url = "github:colonelpanic8/t3code/d678e6e597842e9fd6e106cb5f6a3d0bbe9e3ede";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
