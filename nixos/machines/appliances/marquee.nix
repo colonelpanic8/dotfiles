@@ -22,7 +22,9 @@
   boot.loader.generic-extlinux-compatible.useGenerationDeviceTree = false;
   hardware.deviceTree.enable = false;
   # Keep the firmware's DT fixups, including /system/linux,revision.
+  # The firmware config is copied from a read-only Nix store path.
   sdImage.populateFirmwareCommands = lib.mkAfter ''
+    chmod u+w firmware/config.txt
     printf '\n[all]\ndtparam=audio=off\n' >> firmware/config.txt
   '';
   boot.blacklistedKernelModules = ["snd_bcm2835"];
