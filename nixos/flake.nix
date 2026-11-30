@@ -551,18 +551,17 @@
     orgAgendaApiImageName = "org-agenda-api:colonelpanic-${orgAgendaApiRev}-${dotfilesRev}";
 
     machinesFilepath = ./machines;
-    machineFilenames = builtins.attrNames (builtins.readDir machinesFilepath);
+    machineFilenames = builtins.filter (nixpkgs.lib.hasSuffix ".nix") (builtins.attrNames (builtins.readDir machinesFilepath));
     machineNameFromFilename = filename: builtins.head (builtins.split "\\." filename);
     machineNames = map machineNameFromFilename machineFilenames;
+    machineModules = machine: [
+      machine
+      agenix.nixosModules.default
+      nixtheplanet.nixosModules.macos-ventura
+    ];
     mkConfigurationParams = filename: {
       name = machineNameFromFilename filename;
-      value = {
-        baseModules = [
-          (machinesFilepath + ("/" + filename))
-          agenix.nixosModules.default
-          nixtheplanet.nixosModules.macos-ventura
-        ];
-      };
+      value.baseModules = machineModules (machinesFilepath + ("/" + filename));
     };
     defaultConfigurationParams =
       builtins.listToAttrs (map mkConfigurationParams machineFilenames);
@@ -642,6 +641,10 @@
           )
           defaultConfigurationParams)
         // {
+          marquee = mkConfig {
+            system = "aarch64-linux";
+            baseModules = machineModules ./machines/appliances/marquee.nix;
+          };
           # Only the modules it imports itself, not the default machine set.
           rescue-usb = mkConfig {baseModules = [./machines/rescue-usb.nix];};
         };

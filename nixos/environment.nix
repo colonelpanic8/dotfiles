@@ -34,7 +34,7 @@
     export PATH="${githubClone}/bin:$DOTFILES_LIB/bin:$PATH"
     exec ${pkgs.zsh}/bin/zsh "$DOTFILES_LIB/functions/github_user_clone" "$@"
   '';
-  machineFilenames = builtins.attrNames (builtins.readDir ./machines);
+  machineFilenames = builtins.filter (lib.hasSuffix ".nix") (builtins.attrNames (builtins.readDir ./machines));
   machineNameFromFilename = filename: builtins.head (builtins.split "\\." filename);
   machineNames = map machineNameFromFilename machineFilenames;
   extraManagedSshHosts = [

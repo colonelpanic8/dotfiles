@@ -9,8 +9,8 @@
   imports = [
     "${modulesPath}/installer/sd-card/sd-image-aarch64.nix"
     inputs.nixos-hardware.nixosModules.raspberry-pi-4
-    ../marquee.nix
-    ../tailscale.nix
+    ../../marquee.nix
+    ../../tailscale.nix
   ];
 
   networking.hostName = "marquee";
