@@ -39,6 +39,10 @@
     };
   };
 
+  system.activationScripts.removeRsaHostKey = ''
+    rm -f /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub
+  '';
+
   programs.ssh = {
     # OpenSSH rejects the systemd proxy snippet when the Nix store is mounted
     # with remapped ownership (as on the shared dotfiles hosts), preventing all
