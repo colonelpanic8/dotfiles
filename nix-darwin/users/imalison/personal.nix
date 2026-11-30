@@ -46,11 +46,18 @@
       }
     ' "$key_path" > "$normalized_key_file"
 
-    exec ${pkgs.gnupg}/bin/gpg \
+    ${pkgs.gnupg}/bin/gpg \
       --batch \
       --pinentry-mode loopback \
       --passphrase-file "$passphrase_path" \
       --import "$normalized_key_file"
+
+    # Retired RSA keys; backed up in pass at gpg/retired-rsa-keys-2014-2024.
+    for fpr in 25ECE3BD913CF51158A09D8462530EFBE99DC2F8 2E7018C6039760E52D94FE7DD3577500D1C76AFE; do
+      if ${pkgs.gnupg}/bin/gpg --batch --list-keys "$fpr" >/dev/null 2>&1; then
+        ${pkgs.gnupg}/bin/gpg --batch --yes --delete-secret-and-public-keys "$fpr"
+      fi
+    done
   '';
 in {
   imports = [

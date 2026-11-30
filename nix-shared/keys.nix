@@ -10,7 +10,6 @@ rec {
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFTYwBuQ3CNbkj6gAQ0oqxhPlKZ+X6tUaZotccowzjCW justin-bieber-creek.local"
   ];
   kanivanKeys = [
-    "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDUSkj7587e+MAUNyU/KRpw9Vk++53Wv5nB+0V1QgiTO3rMQe6HJt0Tm2wi/o/T8GNjueT2D69YgkqOIF1FQwsj2EFLObcMzeBgs5gTSglqggA2I91BIc1vvgjCDpogOMAzAQGlTxRnqrEXhqG0jJtw8KIzLr9WrvWLdTT4rHtWS8RoOBgkQ8oxbggZ4vtbMBIwoIAYGRr70KBRNCsLTPLa8yEf+DDQxq1entzxSjHXHgyeBSVVpPCrBVmhjandk+lIFInjvAiAE1ZkJHSRccL73ORmgb1crwH7xlD9NwBPmypowMi8UIRMKfL2lNehT0AQIlEAikUBLMDzPIPhnwLZ imalison@ivanm-dfinity-razer.local"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHEsLV27EteTsuVl1gLAZRCklpMFBMhakKbQ2+MkN5rm JuiceSSH"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICzGkqGJm+nrMvsrfuWOLVxXHvi0UL1ULJmyfzS9sKpy imalison@biskcomp"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOuO/tc728fKyctlufiehZQuKsD0XDiS/5x7TImk0Ip4 imalison@ivanm-dfinity-razer"
@@ -26,7 +25,6 @@ rec {
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFrOYD3ReFc2+xFUylBFHREcm1lO7BRJGW5JrOoY3I8s ivanm@strixi-minaj"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINYy93265G59aA1ksckjqlfeHq0vpEpzC8BwqCrpeXdh kat@Kats-Mac-mini.local"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG60q//rVd2JESQT59XLvLdsH9AdYfQXTkXMjx9pH3xp imalison@justin-bieber-creek"
-    "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDAVqXpISWkgMA3/w8lCwXQG3cn/6ZWtgSZwnIsX1FsC+ZCsQDFKFyA7ekjSv3alkWCjZrAEuFb4pR/hy0VQ1a4J/gzOGxDyHhknH2qU40GkOsXb9YZDZKrI1VBCiYIaCjugV8QxECltQAP1kmeuspoe3dtgeM6Xtm1y6s/ZimWur8zq9kkPMjYC9+uAwATcWoGiLMCJVKKimhklYaf0yNjiOid+ZPrm1DThxo8RL/TdeIjL5NLw1DVyn8etQFW1UGx/P34tjIDaN+UuEZ2uyPHf4VyhX531EiKZdPGRrdmo4jX8431ZUTSVGo9igWzFh3rRmL8Kp7+IljWQKE4U6J1gabHZEIqSSo0EcNBuVJZfEu/UdZCPn9JCtNF+kyQ9IKbU3/SvaJN3BXecqYbWvhMt0P39vb+i8KhYu/tYnbqw2733YyFJgFCV+hHasTRvqbMiZ/NzPNOUMSg7mkGIPbDv0Rh+p1jz2gC7VyqiiD03m+7qx65ttp9scaKSf6yuok= ivanm@DESKTOP-OGB33MR" # ryzen-shine-windows
   ];
   katKeys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJeLirVLkEa+lTAK1Deib8QJ7qEUE0HzjBhAeF1PsDIe kat@kats-MacBook-Neo"

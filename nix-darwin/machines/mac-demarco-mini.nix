@@ -23,7 +23,6 @@ in {
     identityPaths = [
       "${config.users.users.${primaryUser}.home}/.ssh/id_ed25519"
       "/etc/ssh/ssh_host_ed25519_key"
-      "/etc/ssh/ssh_host_rsa_key"
     ];
     secrets.gitea-runner-token.file = ../../nixos/secrets/gitea-runner-token.mac-demarco-mini.age;
   };

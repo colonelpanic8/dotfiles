@@ -8,13 +8,6 @@
   wayvncShare = pkgs.writeShellScript "wayvnc-share" ''
     set -euo pipefail
 
-    state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/wayvnc"
-    rsa_key="$state_dir/rsa_key.pem"
-    if [ ! -s "$rsa_key" ]; then
-      mkdir -p "$state_dir"
-      ${pkgs.openssh}/bin/ssh-keygen -q -m pem -t rsa -N "" -f "$rsa_key"
-    fi
-
     # Log in with the account password. Tailscale already encrypts the link,
     # so relax_encryption only adds Apple DH for macOS Screen Sharing.
     config_file="$XDG_RUNTIME_DIR/wayvnc-share.conf"
@@ -22,7 +15,6 @@
     enable_auth=true
     enable_pam=true
     relax_encryption=true
-    rsa_private_key_file=$rsa_key
     EOF
 
     tailscale_ip="$(${config.services.tailscale.package}/bin/tailscale ip -4)"
