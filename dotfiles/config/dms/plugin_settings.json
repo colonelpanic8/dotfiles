@@ -11,7 +11,8 @@
     "publicResetAnnouncements": false,
     "systemNotifications": false,
     "barTextLabels": "day",
-    "barTextStacked": true
+    "barTextStacked": true,
+    "barUsageColors": true
   },
   "desktopExtras": {
     "enabled": true
