@@ -62,3 +62,7 @@ cachix-auth-from-clipboard:
 # - `just setup-shared-dotfiles --force-etc-nixos`
 setup-shared-dotfiles *args:
   ./dotfiles/lib/bin/setup-shared-dotfiles {{args}}
+
+# Pull upstream agent skills into their vendor/ subtrees (needs a clean worktree).
+update-vendored-skills:
+  git subtree pull --squash --prefix vendor/janestreet-agent-skills https://github.com/janestreet/agent_skills master -m "vendor: update janestreet/agent_skills"
