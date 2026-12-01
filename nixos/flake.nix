@@ -457,7 +457,7 @@
     # Pin by REV, never by branch: generated assembly branches move on rebuild.
     # Each rebuild also pushes a dated tag, so older revs stay fetchable.
     t3code = {
-      url = "github:colonelpanic8/t3code/d678e6e597842e9fd6e106cb5f6a3d0bbe9e3ede";
+      url = "github:colonelpanic8/t3code/1d713dc2fff40983da53c11432cb6c4b57391eb3";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
