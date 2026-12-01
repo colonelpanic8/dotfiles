@@ -61,5 +61,10 @@
     "key": "alt+b",
     "command": "composer.branch",
     "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+backspace",
+    "command": "thread.settle",
+    "when": "!terminalFocus"
   }
 ]
