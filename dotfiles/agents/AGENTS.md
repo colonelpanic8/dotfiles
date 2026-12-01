@@ -81,6 +81,17 @@ driver for running agents.
 - Create `.worktrees/` if needed before running `git worktree add`.
 - Only use a non-`.worktrees/` location when the user explicitly asks for a different path.
 
+## Git remotes: prefer SSH
+- Use SSH URLs (`git@host:owner/repo.git`) for git remotes, clones and
+  submodules whenever the host supports it, not https.
+- GitHub, gist and dev.railbird.ai https URLs are already rewritten to SSH at
+  runtime by `insteadOf` in `dotfiles/gitconfig`; other hosts (GitLab,
+  Codeberg, sourcehut, etc.) are not, so use their SSH form explicitly. If a
+  git operation prompts for https credentials on a host you push to, add an
+  `insteadOf` rewrite there rather than entering credentials.
+- Keep https where a URL is meant for other people or non-git fetchers, such
+  as a public repo's committed `.gitmodules` or Nix flake/tarball inputs.
+
 ## Generated branches (fork-assembler stacks)
 - Some repositories carry local work as topic branches that fork-assembler folds
   into a single generated branch — commonly named `assembled`. **Never

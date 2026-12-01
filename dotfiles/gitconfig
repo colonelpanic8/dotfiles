@@ -115,6 +115,10 @@
 	insteadOf = https://github.com/
 [url "git@gist.github.com:"]
 	insteadOf = https://gist.github.com/
+# railbird-mobile's .gitmodules pins railbird-gql to https, which prompts for
+# credentials in every fresh worktree; Gitea's SSH port is 1123.
+[url "ssh://gitea@dev.railbird.ai:1123/"]
+	insteadOf = https://dev.railbird.ai/
 [safe]
 	directory = /srv/dotfiles/dotfiles/config/taffybar/taffybar
 	directory = /srv/dotfiles
