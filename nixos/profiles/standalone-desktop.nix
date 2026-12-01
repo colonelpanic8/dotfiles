@@ -31,23 +31,16 @@
     }).t3code;
   t3Unwrapped = t3Base.unwrapped.overrideAttrs (previous: {
     # Avoid overwhelming the Wi-Fi/router DNS resolver during the large fetch.
-    pnpmDeps = previous.pnpmDeps.overrideAttrs (deps:
-      {
-        env =
-          (deps.env or {})
-          // {
-            pnpm_config_network_concurrency = "8";
-            pnpm_config_fetch_retries = "5";
-            pnpm_config_fetch_timeout = "120000";
-          };
-      }
-      // lib.optionalAttrs (
-        (inputs.t3code.rev or "")
-        == "0f0408027fa9820e5b9df37f1d74743135339318"
-        && pkgs.stdenv.hostPlatform.system == "x86_64-linux"
-      ) {
-        outputHash = "sha256-79EfOgpVnOWVgRe4NZUQjS2Rh0edcXePdZLY2fij/GU=";
-      });
+    # The upstream fixed-output hash remains unchanged.
+    pnpmDeps = previous.pnpmDeps.overrideAttrs (deps: {
+      env =
+        (deps.env or {})
+        // {
+          pnpm_config_network_concurrency = "8";
+          pnpm_config_fetch_retries = "5";
+          pnpm_config_fetch_timeout = "120000";
+        };
+    });
   });
   t3Package = t3Base.overrideAttrs (_: {paths = [t3Unwrapped];});
 in {
