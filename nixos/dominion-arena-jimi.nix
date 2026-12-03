@@ -10,6 +10,7 @@
   backendPort = 47317;
   # Where rocket-sense-jimi.nix's SNI map sends this name.
   tlsPort = 45445;
+  tggBot = "/home/imalison/projects/tgg-dominion/model-re/tgg/target/release/tgg-bot";
   # Antigravity seats sign in from their own copy of the token: `agy` run on the host
   # moves ~/.gemini's token file into the keyring, which would sign them all out.
   # Their conversations go in ~/.gemini all the same, where T3 Code counts usage.
@@ -86,6 +87,8 @@ in {
       enable = true;
       user = "imalison";
       atOnce = 40;
+      # TGG Search reads the game it plays from the server's snapshot.
+      readGames = true;
       settings.clock_aware = {
         analyst = "Neon High";
         target_seconds = 45;
@@ -124,6 +127,22 @@ in {
             name = "Neon High";
             program = "antigravity";
             model = "gemini-4-neon-high";
+          }
+          # The Dominion app's network, run in its own ARM code under qemu
+          # (~/projects/tgg-dominion, copied to this host by hand).
+          {
+            name = "TGG Search";
+            program = "external";
+            command = tggBot;
+            args = ["--search-iterations" "400" "--search-worlds" "8" "--state-dir" "/var/lib/dominion/games" "join"];
+            about = "TGG's network with search over Arena's engine";
+          }
+          {
+            name = "TGG Policy";
+            program = "external";
+            command = tggBot;
+            args = ["join"];
+            about = "TGG's network alone";
           }
         ]
       );
