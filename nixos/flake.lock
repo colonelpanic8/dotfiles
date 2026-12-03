@@ -1340,11 +1340,11 @@
     "heroic-games-launcher": {
       "flake": false,
       "locked": {
-        "lastModified": 1788365518,
-        "narHash": "sha256-LU0xXum6tpzYVCPgadnuy/sFmDLyb2ti4xuYLoYyQRI=",
+        "lastModified": 1796263628,
+        "narHash": "sha256-57aLSyzfQ2ZRgSuadF5cFgO+gfXcxt+/LUVDrAuRWtI=",
         "owner": "colonelpanic8",
         "repo": "HeroicGamesLauncher",
-        "rev": "ce5fa8a4f951f9dfd05526e779cd896ac0cdbc24",
+        "rev": "e41a0292536e068ba130cb981484a22fee2e3bd5",
         "type": "github"
       },
       "original": {

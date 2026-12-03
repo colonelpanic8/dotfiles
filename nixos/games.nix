@@ -6,26 +6,17 @@
   makeEnable,
   ...
 }: let
-  heroicAccountSwitchingVersion = "${pkgs.heroic.version}-epic-account-switching-${inputs.heroic-games-launcher.shortRev or "dirty"}";
-  heroicUnwrappedWithEpicAccountSwitching = (pkgs.heroic-unwrapped.override {pnpm_12 = pkgs.pnpm_10;}).overrideAttrs (oldAttrs: {
+  heroicSource = inputs.heroic-games-launcher;
+  heroicVersion = (builtins.fromJSON (builtins.readFile "${heroicSource}/package.json")).version;
+  heroicAccountSwitchingVersion = "${heroicVersion}-epic-account-switching-${heroicSource.shortRev or "dirty"}";
+  heroicUnwrappedWithEpicAccountSwitching = pkgs.heroic-unwrapped.overrideAttrs (oldAttrs: {
     name = "${oldAttrs.pname or "heroic-unwrapped"}-${heroicAccountSwitchingVersion}";
     version = heroicAccountSwitchingVersion;
-    src = inputs.heroic-games-launcher;
-    patches = [./patches/heroic-fix-non-steam-shortcuts.patch];
-    # The pinned fork predates the build script in upstream package.json.
-    buildPhase = builtins.replaceStrings ["pnpm --offline build"] ["pnpm --offline electron-vite build"] oldAttrs.buildPhase;
+    src = heroicSource;
+    patches = [./patches/heroic-fix-non-steam-shortcuts.patch] ++ builtins.filter (patch: baseNameOf patch != "fix-non-steam-shortcuts.patch") oldAttrs.patches;
     nativeCheckInputs = (oldAttrs.nativeCheckInputs or []) ++ [pkgs.which];
-    # The fork's lockfile diverges from the nixpkgs release, so fetch its own
-    # dependency store instead of reusing oldAttrs.pnpmDeps.
-    pnpmDeps = pkgs.fetchPnpmDeps {
-      pname = oldAttrs.pname or "heroic-unwrapped";
-      version = heroicAccountSwitchingVersion;
-      src = inputs.heroic-games-launcher;
-      patches = [./patches/heroic-fix-non-steam-shortcuts.patch];
-      pnpm = pkgs.pnpm_10;
-      fetcherVersion = 3;
-      hash = "sha256-NrglT9vtDMAYXmZ4G3vifvLXu1yS6xbp+cqE6B6vQFc=";
-    };
+    # The fork retains the release's dependency lockfile.
+    inherit (pkgs.heroic-unwrapped) pnpmDeps;
   });
   heroicWithEpicAccountSwitching = pkgs.heroic.override {
     heroic-unwrapped = heroicUnwrappedWithEpicAccountSwitching;
