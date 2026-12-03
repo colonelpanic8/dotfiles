@@ -30,6 +30,42 @@ let
     builtins.readFile "${inputs.google-messages-bridge}/internal/api/pairinghelper/manifest.json"
   );
   pairingHelperId = "epobdoolljeefagfcdolcadallpopeon";
+  # Pulls the bridge host's snapshots so a lost disk doesn't take the archive
+  # with it. The storage key needed to restore them is the agenix secret above.
+  backupHost = "ryzen-shine";
+  isBackupHost = config.networking.hostName == backupHost;
+  snapshotKeep = 7;
+  offHostKeep = 14;
+  bridgeSnapshotPull = pkgs.writeShellApplication {
+    name = "messaging-bridge-snapshot-pull";
+    runtimeInputs = with pkgs; [
+      coreutils
+      findutils
+      openssh
+      rsync
+    ];
+    text = ''
+      dest_root="$HOME/Backups/messaging-bridges"
+      status=0
+      for pair in google-messages:google-messages-multidevice-bridge whatsapp:google-messages-multidevice-bridge-whatsapp; do
+        name="''${pair%%:*}"
+        dest="$dest_root/$name"
+        mkdir -p "$dest"
+        chmod 700 "$dest_root" "$dest"
+        # Finished snapshots are never rewritten, and in-progress ones are dotfiles.
+        if ! rsync -a --ignore-existing --include='bridge-*.db' --exclude='*' \
+          -e "ssh -o BatchMode=yes -o ConnectTimeout=15" \
+          "${bridgeHost}:.local/share/''${pair#*:}/backups/" "$dest/"; then
+          echo "pull of $name snapshots failed" >&2
+          status=1
+          continue
+        fi
+        find "$dest" -maxdepth 1 -name 'bridge-*.db' -printf '%f\n' | sort | head -n -${toString offHostKeep} |
+          while read -r old; do rm -f -- "$dest/$old"; done
+      done
+      exit "$status"
+    '';
+  };
 in
 makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
   imports = [ inputs.google-messages-bridge.nixosModules.default ];
@@ -93,6 +129,10 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
       listen = "127.0.0.1:${toString bridgePort}";
       storageKeyFile = config.age.secrets.google-messages-bridge-storage-key.path;
       apiTokenFile = config.age.secrets.google-messages-bridge-api-token.path;
+      backup = {
+        enable = true;
+        keep = snapshotKeep;
+      };
       instances.whatsapp = {
         enable = true;
         package = pkgs.google-messages-multidevice-bridge;
@@ -100,9 +140,30 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
         listen = "127.0.0.1:${toString whatsappPort}";
         storageKeyFile = config.age.secrets.whatsapp-bridge-storage-key.path;
         apiTokenFile = config.age.secrets.whatsapp-bridge-api-token.path;
+        backup = {
+          enable = true;
+          keep = snapshotKeep;
+        };
       };
     };
 
+    systemd.user.services.messaging-bridge-snapshot-pull = lib.mkIf isBackupHost {
+      Unit.Description = "Copy messaging bridge database snapshots from ${bridgeHost}";
+      Service = {
+        Type = "oneshot";
+        ExecStart = lib.getExe bridgeSnapshotPull;
+        TimeoutStartSec = "1h";
+      };
+    };
+    systemd.user.timers.messaging-bridge-snapshot-pull = lib.mkIf isBackupHost {
+      Unit.Description = "Daily copy of messaging bridge database snapshots";
+      Timer = {
+        OnCalendar = "daily";
+        Persistent = true;
+        RandomizedDelaySec = "1h";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
   };
 
   myModules.chromeExtensions.forceInstalled.google-messages-pairing-helper = lib.mkIf isBridgeHost {
