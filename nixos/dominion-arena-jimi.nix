@@ -10,7 +10,10 @@
   backendPort = 47317;
   # Where rocket-sense-jimi.nix's SNI map sends this name.
   tlsPort = 45445;
-  tggBot = "/home/imalison/projects/tgg-dominion/model-re/tgg/target/release/tgg-bot";
+  tggBot = lib.getExe inputs.tgg-dominion.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # The Dominion app's own files (its network, libTGGAndroid.so, an Android /system),
+  # which are never in the store: copied to this host by hand.
+  tggFiles = "/home/imalison/projects/tgg-dominion";
   # Antigravity seats sign in from their own copy of the token: `agy` run on the host
   # moves ~/.gemini's token file into the keyring, which would sign them all out.
   # Their conversations go in ~/.gemini all the same, where T3 Code counts usage.
@@ -128,20 +131,19 @@ in {
             program = "antigravity";
             model = "gemini-4-neon-high";
           }
-          # The Dominion app's network, run in its own ARM code under qemu
-          # (~/projects/tgg-dominion, copied to this host by hand).
+          # The Dominion app's network, run in its own ARM code under qemu.
           {
             name = "TGG Search";
             program = "external";
             command = tggBot;
-            args = ["--search-iterations" "400" "--search-worlds" "8" "--state-dir" "/var/lib/dominion/games" "join"];
+            args = ["--work" tggFiles "--search-iterations" "400" "--search-worlds" "8" "--state-dir" "/var/lib/dominion/games" "join"];
             about = "TGG's network with search over Arena's engine";
           }
           {
             name = "TGG Policy";
             program = "external";
             command = tggBot;
-            args = ["join"];
+            args = ["--work" tggFiles "join"];
             about = "TGG's network alone";
           }
         ]

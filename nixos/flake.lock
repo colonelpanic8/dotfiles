@@ -3286,6 +3286,7 @@
         "rynkbench": "rynkbench",
         "systems": "systems_14",
         "t3code": "t3code_2",
+        "tgg-dominion": "tgg-dominion",
         "uv2nix": "uv2nix_2",
         "voxtype": "voxtype",
         "vscode-server": "vscode-server",
@@ -3689,6 +3690,41 @@
       "original": {
         "type": "git",
         "url": "file:///srv/dotfiles/dotfiles/config/taffybar/taffybar"
+      }
+    },
+    "tgg-dominion": {
+      "inputs": {
+        "dominion-arena": [
+          "dominion-arena"
+        ],
+        "fenix": [
+          "tgg-dominion",
+          "dominion-arena",
+          "fenix"
+        ],
+        "flake-utils": [
+          "tgg-dominion",
+          "dominion-arena",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "tgg-dominion",
+          "dominion-arena",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796284387,
+        "narHash": "sha256-iv13vmHv6SYpKTKitEBZnvAmSC61IWIcxZraFhxLWqw=",
+        "owner": "colonelpanic8",
+        "repo": "tgg-dominion",
+        "rev": "8cc0261ebe60d258035f229186cb7ec43e59f4ef",
+        "type": "github"
+      },
+      "original": {
+        "owner": "colonelpanic8",
+        "repo": "tgg-dominion",
+        "type": "github"
       }
     },
     "treefmt-nix": {
