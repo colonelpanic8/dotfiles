@@ -27,6 +27,10 @@
     {
       "provider": "codex",
       "model": "gpt-6.2-sol"
+    },
+    {
+      "provider": "codex_alex",
+      "model": "gpt-6-luna"
     }
   ],
   "projectScriptOverrides": {
