@@ -136,7 +136,7 @@ in {
             name = "TGG Search";
             program = "external";
             command = tggBot;
-            args = ["--work" tggFiles "--search-iterations" "400" "--search-worlds" "8" "--state-dir" "/var/lib/dominion/games" "join"];
+            args = ["--work" tggFiles "--search-iterations" "800" "--search-threads" "8" "--state-dir" "/var/lib/dominion/games" "join"];
             about = "TGG's network with search over Arena's engine";
           }
           {

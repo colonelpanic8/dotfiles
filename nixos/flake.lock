@@ -3714,11 +3714,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796284387,
-        "narHash": "sha256-iv13vmHv6SYpKTKitEBZnvAmSC61IWIcxZraFhxLWqw=",
+        "lastModified": 1796304679,
+        "narHash": "sha256-VLRVuPzFG+UTjHofZLqY0/Rhv5rPy83SleRWQNiDw3o=",
         "owner": "colonelpanic8",
         "repo": "tgg-dominion",
-        "rev": "8cc0261ebe60d258035f229186cb7ec43e59f4ef",
+        "rev": "969caa69688b1611d17e9b096057a6125ecaa9b1",
         "type": "github"
       },
       "original": {
