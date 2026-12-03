@@ -1,0 +1,47 @@
+name: Update Antigravity
+
+on:
+  schedule:
+    - cron: "19 * * * *"
+  workflow_dispatch:
+
+concurrency: update-antigravity
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@v16
+
+      - name: Refresh, build, and publish pins
+        shell: bash
+        run: |
+          pins=nix-shared/antigravity/sources.json
+          python3 nix-shared/antigravity/update.py
+          if git diff --quiet -- "$pins"; then
+            exit 0
+          fi
+
+          nix build --impure --no-link --expr '
+            let
+              lock = builtins.fromJSON (builtins.readFile ./nixos/flake.lock);
+              rootInputs = (builtins.getAttr lock.root lock.nodes).inputs;
+              nixpkgs = builtins.fetchTree (builtins.getAttr rootInputs.nixpkgs lock.nodes).locked;
+              pkgs = import nixpkgs {
+                config.allowUnfree = true;
+                overlays = [(import ./nix-shared/antigravity/overlay.nix)];
+              };
+            in with pkgs; [antigravity-cli antigravity-acp antigravity-hub antigravity-ide]
+          '
+
+          git add -- "$pins"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Refresh Antigravity release pins"
+          git push origin HEAD:master

@@ -10,6 +10,7 @@ in {
   myUsers.imalison.level = "full";
   myUsers.kat.enable = true;
   imports = [
+    ../auto-upgrade.nix
     ../persistent-desktop.nix
     (import ../gitea-actions-runner.nix)
     (import ../gitea-runner-external-storage.nix)

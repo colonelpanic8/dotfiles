@@ -97,8 +97,10 @@ Hyprland Lua config syntax/verification check.
 
 Both platforms' =just bump-tracked-flakes= recipes also refresh the shared
 Antigravity pins from the upstream stable release manifests. From the repository
-root, =just bump-antigravity= refreshes only those pins. Commit and push the
-updated =nix-shared/antigravity/sources.json= to distribute them to the fleet.
+root, =just bump-antigravity= refreshes only those pins. The
+[[file:.github/workflows/antigravity.yml][Antigravity workflow]] checks for releases
+hourly and publishes changed pins after building the Linux packages. Fleet members
+pick up the new pins on their scheduled system upgrades.
 
 * nix-darwin
 

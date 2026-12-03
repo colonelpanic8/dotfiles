@@ -171,9 +171,10 @@ The Neo's reusable enrollment token expires on January 17, 2027. Rotate the
 encrypted token before enrolling again after that date. An enrolled daemon
 keeps its device state across rebuilds and reboots.
 
-`org.nixos.dotfiles-auto-upgrade` pulls `origin/master` and runs `just switch`
-daily at 04:30 local time, or after the Mac wakes. It skips a checkout with local
-changes or another branch. Dependency versions follow the committed lockfile.
+`org.nixos.dotfiles-auto-upgrade` pulls `origin/master` and runs `just switch` on
+the Neo and Mini daily at 04:30 local time, or after the Mac wakes. It skips a
+checkout with local changes or another branch. Dependency versions follow the
+committed pins.
 Logs are in `~/Library/Logs/dotfiles-auto-upgrade{,.err}.log`.
 
 Check the system daemons with:
