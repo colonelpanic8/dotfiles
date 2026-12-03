@@ -175,6 +175,7 @@
 
       nixpkgs.overlays = [
         (import ../nix-shared/overlays)
+        (import ../nix-shared/antigravity/overlay.nix)
         inputs.t3code.overlays.client
         (import ./t3code-overlay.nix)
         # Use codex and claude-code from dedicated flakes with cachix
@@ -222,6 +223,7 @@
       ];
 
       nixpkgs.config.allowUnfree = true;
+      environment.systemPackages = [pkgs.antigravity-cli];
 
       programs.direnv.enable = true;
 

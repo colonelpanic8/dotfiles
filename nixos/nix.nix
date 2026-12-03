@@ -170,7 +170,7 @@
           simlock = final.callPackage ./packages/simlock {};
           menu-roborock = final.callPackage ./packages/menu-roborock {};
         })
-        (import ./packages/antigravity.nix)
+        (import ../nix-shared/antigravity/overlay.nix)
       ]
       ++ (
         if config.imalison.nixOverlay.enable

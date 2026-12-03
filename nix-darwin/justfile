@@ -21,6 +21,7 @@ update:
 
 bump-tracked-flakes:
     nix flake update {{ tracked-flake-inputs }}
+    just --justfile ../justfile bump-antigravity
     just switch
 
 update-nix-darwin:

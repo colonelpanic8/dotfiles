@@ -16,19 +16,6 @@ in {
     ../tailscale.nix
   ];
 
-  nixpkgs.overlays = [
-    (_: prev: {
-      # T3 Code starts Antigravity with the ACP subcommand added in 1.5.
-      antigravity-cli = prev.antigravity-cli.overrideAttrs {
-        version = "1.5.20";
-        src = prev.fetchurl {
-          url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/darwin-arm/cli_mac_arm64.tar.gz";
-          hash = "sha512-BuhqbPbXojuBIoZ1YDvXVQvbXUkdePsBEA2tiICwfodDXED2Njmb80N6s3dxLV018YAEHHMkuKHEhgQo5gd5wA==";
-        };
-      };
-    })
-  ];
-
   myModules.tailscale.enrollment = "ivan";
   # Preserve this Mac's bootstrap-only authentication policy.
   myModules.tailscale.enrollmentProfiles.ivan.reauthenticateExpired = false;

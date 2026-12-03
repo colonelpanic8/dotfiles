@@ -13,6 +13,7 @@ switch-log lines="80":
 
 bump-tracked-flakes *args:
 	github_token="${GH_TOKEN:-$(timeout 10 gh auth token 2>/dev/null)}"; PATH=/run/current-system/sw/bin:/nix/var/nix/profiles/system/sw/bin:/etc/profiles/per-user/root/bin:/usr/bin:/bin nix flake update ${github_token:+--option access-tokens "github.com=$github_token"} {{tracked-flake-inputs}}
+	just --justfile ../justfile bump-antigravity
 	just switch {{args}}
 
 # Commit/tag-pinned inputs remain fixed until their flake URLs are changed.

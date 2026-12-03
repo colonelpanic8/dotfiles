@@ -95,6 +95,11 @@ nix build /etc/nixos#nixosConfigurations.strixi-minaj.config.system.build.toplev
 The flake also exposes package/check outputs for Hyprland plugins and a
 Hyprland Lua config syntax/verification check.
 
+Both platforms' =just bump-tracked-flakes= recipes also refresh the shared
+Antigravity pins from the upstream stable release manifests. From the repository
+root, =just bump-antigravity= refreshes only those pins. Commit and push the
+updated =nix-shared/antigravity/sources.json= to distribute them to the fleet.
+
 * nix-darwin
 
 The macOS configuration lives in [[file:nix-darwin/flake.nix][nix-darwin/flake.nix]]. It uses
