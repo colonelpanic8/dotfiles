@@ -42,3 +42,4 @@ Messages list attachments as `[attachment NAME TYPE SIZE id=ID]`. `attachment` s
 - `gmessages profiles` lists configured profiles. For WhatsApp, run `gmessages --profile whatsapp status` or other commands with that profile on `jimi-hendnix`.
 - If `status` cannot reach the bridge, check Tailscale connectivity to `jimi-hendnix`. If the bridge responds, use its connection and phone status to diagnose the issue. The managed CLI configuration uses a token file. Keep its contents out of logs and chat.
 - The configured `gmessages` MCP server provides read-only access when needed. Sending a text through `gmessages send` requires an explicit user request.
+- "Reply to <message>" means send an ordinary message in that conversation. Don't pass `--reply-to` (a quoted/threaded reply) unless Ivan asks for a direct reply.
