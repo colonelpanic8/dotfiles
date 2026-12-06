@@ -231,6 +231,14 @@ Machine-specific heavy hitters seen in practice:
   Run commands as imalison with
   `ssh kat@mac-demarco-mini 'sudo -n -u imalison -i bash -s' <<'EOF'`,
   because nested `bash -lc '...'` quoting breaks.
+- 2026-12-06 `mac-demarco-mini` (118 MiB free -> 18 GiB; **+18G**). An iOS
+  `xcodebuild` died on ENOSPC and Claude Code Bash calls briefly failed too.
+  `nix-store --gc --print-dead` was 0. Fast relief came from removing a 5-day-idle
+  Xcode DerivedData dir (5.1G) and `~/Library/Caches/CocoaPods` (3.3G). After that,
+  `sudo -n nix-env --profile /nix/var/nix/profiles/system --delete-generations +3`
+  (16 nix-darwin generations, 252–267) plus `sudo -n nix-store --gc` freed
+  12.0 GiB. imalison's `sudo -n` works on this host now. Nix lives on its own
+  APFS volume (`disk3s7`, `/nix`) but shares the container's free space.
 - 2026-10-08 `mac-demarco-mini`: kat's git-sync log reached 9,414,068,983
   bytes. Booting out `user/501/org.nix-community.home.git-sync-rs`, compressing
   the log on the Mac with `gzip -1`, and verifying decompressed size and SHA-256
