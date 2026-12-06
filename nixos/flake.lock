@@ -404,11 +404,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796552964,
-        "narHash": "sha256-4sE/u5JhOa8coEdqSx+yraURLfSB45FTe7Um4PHIuKA=",
+        "lastModified": 1796564863,
+        "narHash": "sha256-bYu139EU/2GXa0r7pechqbhl0903WuGypKWiSdIL2Tg=",
         "owner": "colonelpanic8",
         "repo": "dominion-arena",
-        "rev": "9bd917c14a818ccb365111bfc3ddb84590f0b893",
+        "rev": "043ffd21c4af3d0e4eac35484e82800f550a844d",
         "type": "github"
       },
       "original": {
@@ -3728,11 +3728,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796553048,
-        "narHash": "sha256-RS9iDcQucf5gNKcf02G1hqJfSFpeHNFFUTdUdFbYZnA=",
+        "lastModified": 1796565210,
+        "narHash": "sha256-OOXaeE77ycdhg8D3OlX4yMSiunGPhTkGRs30QikrXGY=",
         "owner": "colonelpanic8",
         "repo": "tgg-dominion",
-        "rev": "e0f93759fcdab6a92527e4e7e0fa4c36e73f0610",
+        "rev": "6fcd7eb1b64b636f65e0a0536ec81519adce8a25",
         "type": "github"
       },
       "original": {
