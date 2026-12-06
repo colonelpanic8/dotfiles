@@ -1240,11 +1240,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796298378,
-        "narHash": "sha256-x0w0nDtHd8iBu8CLLVupUrbEOAHq+hO8aSUghrsLa90=",
+        "lastModified": 1796532482,
+        "narHash": "sha256-igFAYluVl8ur9V8VmLAg/rLzjTC/PtVWoRm8Q6C4MtY=",
         "owner": "colonelpanic8",
         "repo": "google-messages-multidevice-bridge",
-        "rev": "be6650a8e51d146f9fc53c7b70ecf1da6531f378",
+        "rev": "4698753f60b931ce2f70b350bcb685b905055de9",
         "type": "github"
       },
       "original": {
