@@ -66,6 +66,69 @@ let
       exit "$status"
     '';
   };
+  # The bridge host also uploads its newest snapshots to Google Drive. They are
+  # compressed and encrypted to the keys that can already decrypt the storage
+  # keys, so Drive sees neither record metadata nor anything decryptable. To
+  # restore: age -d -i ~/.ssh/id_ed25519 FILE | zstd -d > bridge.db
+  driveKeep = 30;
+  driveRecipients = pkgs.writeText "messaging-bridge-backup-recipients" (
+    lib.concatLines (import ../nix-shared/keys.nix).agenixKeys
+  );
+  bridgeSnapshotUpload =
+    rcloneSecret:
+    pkgs.writeShellApplication {
+      name = "messaging-bridge-snapshot-upload";
+      runtimeInputs = with pkgs; [
+        age
+        coreutils
+        findutils
+        gnugrep
+        rclone
+        zstd
+      ];
+      text = ''
+        conf_dir="''${XDG_RUNTIME_DIR:?}/messaging-bridge-snapshot-upload"
+        mkdir -p "$conf_dir"
+        trap 'rm -f "$conf_dir/rclone.conf"' EXIT
+        # rclone writes refreshed access tokens back, so it needs a writable copy.
+        install -m 600 "${rcloneSecret}" "$conf_dir/rclone.conf"
+        rc() { rclone --config "$conf_dir/rclone.conf" -q "$@"; }
+        status=0
+        for pair in google-messages:google-messages-multidevice-bridge whatsapp:google-messages-multidevice-bridge-whatsapp; do
+          name="''${pair%%:*}"
+          src="$HOME/.local/share/''${pair#*:}/backups"
+          dest="gdrive:Backups/messaging-bridges/$name"
+          newest="$(find "$src" -maxdepth 1 -name 'bridge-*.db' -printf '%f\n' | sort | tail -n 1)"
+          if [ -z "$newest" ]; then
+            echo "no $name snapshot to upload" >&2
+            status=1
+            continue
+          fi
+          remote="$newest.zst.age"
+          if ! rc mkdir "$dest" || ! existing="$(rc lsf --files-only "$dest")"; then
+            echo "listing $dest failed" >&2
+            status=1
+            continue
+          fi
+          if ! grep -qxF "$remote" <<<"$existing"; then
+            # Upload under a temporary name so a failed stream never looks finished.
+            if zstd -q -T0 -c "$src/$newest" | age -R ${driveRecipients} | rc rcat "$dest/$remote.partial" &&
+              rc moveto "$dest/$remote.partial" "$dest/$remote"; then
+              echo "uploaded $name/$remote"
+            else
+              echo "upload of $name/$remote failed" >&2
+              rc deletefile "$dest/$remote.partial" || true
+              status=1
+              continue
+            fi
+          fi
+          { rc lsf --files-only "$dest" || true; } | { grep -E '^bridge-[0-9TZ]+\.db\.zst\.age$' || true; } |
+            sort | head -n -${toString driveKeep} |
+            while read -r old; do rc deletefile "$dest/$old" || echo "could not delete $name/$old" >&2; done
+        done
+        exit "$status"
+      '';
+    };
 in
 makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
   imports = [ inputs.google-messages-bridge.nixosModules.default ];
@@ -120,7 +183,7 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
   # user session outlives logout.
   users.users.imalison.linger = lib.mkIf isBridgeHost true;
 
-  home-manager.users.imalison = {
+  home-manager.users.imalison = hm: {
     imports = [ inputs.google-messages-bridge.homeManagerModules.default ];
 
     services.google-messages-multidevice-bridge = lib.mkIf isBridgeHost {
@@ -161,6 +224,30 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
         OnCalendar = "daily";
         Persistent = true;
         RandomizedDelaySec = "1h";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
+
+    systemd.user.services.messaging-bridge-snapshot-upload = lib.mkIf isBridgeHost {
+      Unit = {
+        Description = "Upload messaging bridge database snapshots to Google Drive";
+        After = [ "agenix.service" ];
+        Wants = [ "agenix.service" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = lib.getExe (bridgeSnapshotUpload hm.config.age.secrets.google-drive-rclone.path);
+        TimeoutStartSec = "2h";
+        Nice = 10;
+      };
+    };
+    # Snapshots are taken around 03:15, a day after the previous one.
+    systemd.user.timers.messaging-bridge-snapshot-upload = lib.mkIf isBridgeHost {
+      Unit.Description = "Daily upload of messaging bridge database snapshots";
+      Timer = {
+        OnCalendar = "*-*-* 05:30";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
       };
       Install.WantedBy = [ "timers.target" ];
     };
