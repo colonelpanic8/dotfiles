@@ -2604,6 +2604,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_20": {
+      "locked": {
+        "lastModified": 1790600678,
+        "narHash": "sha256-6k3n7X2UsZ6tAlWTz99RimiZab+17tMUrw9sRUcELiA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f45c6f04c2f013f004bf94e284e95d72898d9393",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs_3": {
       "locked": {
         "lastModified": 1772773019,
@@ -3651,22 +3667,20 @@
         "flake-utils": [
           "flake-utils"
         ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_20"
       },
       "locked": {
-        "lastModified": 1796518842,
-        "narHash": "sha256-ByIdYdvzGU24oWGNsy+dNLx83EHJxl/QgXZ+QnPAL44=",
+        "lastModified": 1796522888,
+        "narHash": "sha256-28Q9AAo8sV2p1J88thfdHsrsOeZip+qY/2zvzKq9yM8=",
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "187daff24a6d0b253f5b0e34fead3c0ae2794935",
+        "rev": "0fe3dbd4cee44fe4c95072e634f32163712ac3b4",
         "type": "github"
       },
       "original": {
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "187daff24a6d0b253f5b0e34fead3c0ae2794935",
+        "rev": "0fe3dbd4cee44fe4c95072e634f32163712ac3b4",
         "type": "github"
       }
     },
