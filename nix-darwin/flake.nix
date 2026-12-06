@@ -79,7 +79,7 @@
     # Pin the assembled integration by revision; its flake owns packaging,
     # desktop integration, and the persistent server module.
     t3code = {
-      url = "github:colonelpanic8/t3code/0fe3dbd4cee44fe4c95072e634f32163712ac3b4";
+      url = "github:colonelpanic8/t3code/b439ffa33bbc05dac942535486fea3f90cce0dcc";
       # No nixpkgs.follows: its pnpmDeps hash depends on the fetchPnpmDeps
       # version, so build against the nixpkgs its own flake.lock pins.
       inputs = {

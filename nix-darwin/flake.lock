@@ -709,17 +709,17 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796522888,
-        "narHash": "sha256-28Q9AAo8sV2p1J88thfdHsrsOeZip+qY/2zvzKq9yM8=",
+        "lastModified": 1796525445,
+        "narHash": "sha256-yVKvl63EH94y9VaIAAw/QJLkeH+bWHSS4dYfT5/PkuE=",
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "0fe3dbd4cee44fe4c95072e634f32163712ac3b4",
+        "rev": "b439ffa33bbc05dac942535486fea3f90cce0dcc",
         "type": "github"
       },
       "original": {
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "0fe3dbd4cee44fe4c95072e634f32163712ac3b4",
+        "rev": "b439ffa33bbc05dac942535486fea3f90cce0dcc",
         "type": "github"
       }
     },
