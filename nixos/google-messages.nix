@@ -117,7 +117,7 @@ let
               echo "uploaded $name/$remote"
             else
               echo "upload of $name/$remote failed" >&2
-              rc deletefile "$dest/$remote.partial" || true
+              rc deletefile "$dest/$remote.partial" 2>/dev/null || true
               status=1
               continue
             fi
@@ -239,6 +239,9 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
         ExecStart = lib.getExe (bridgeSnapshotUpload hm.config.age.secrets.google-drive-rclone.path);
         TimeoutStartSec = "2h";
         Nice = 10;
+        # Drive rate limits are transient; files already uploaded are skipped.
+        Restart = "on-failure";
+        RestartSec = "30min";
       };
     };
     # Snapshots are taken around 03:15, a day after the previous one.
