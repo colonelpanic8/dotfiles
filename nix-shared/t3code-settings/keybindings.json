@@ -1,13 +1,17 @@
 [
   {
-    "key": "mod+shift+5",
-    "command": "usage.period.all",
-    "when": "usagePageOpen"
+    "key": "mod+enter",
+    "command": "composer.sendAndNextThread",
+    "when": "composerFocus && !draftThreadRoute && !turnRunning"
   },
   {
-    "key": "mod+shift+d",
-    "command": "composer.dictation",
-    "when": "!terminalFocus"
+    "key": "ctrl+enter",
+    "command": "thread.steerQueuedMessage",
+    "when": "!terminalFocus && (!editableFocus || composerFocus) && (isMac || !composerFocus || composerEmpty)"
+  },
+  {
+    "key": "mod+b",
+    "command": "sidebar.toggle"
   },
   {
     "key": "f6",
@@ -26,13 +30,14 @@
     "command": "workspace.focusPrevious"
   },
   {
-    "key": "mod+shift+b",
-    "command": "threadPanel.toggle",
+    "key": "mod+[",
+    "command": "navigation.back",
     "when": "!terminalFocus"
   },
   {
-    "key": "mod+b",
-    "command": "sidebar.toggle"
+    "key": "mod+]",
+    "command": "navigation.forward",
+    "when": "!terminalFocus"
   },
   {
     "key": "mod+j",
@@ -41,6 +46,20 @@
   {
     "key": "mod+alt+b",
     "command": "rightPanel.toggle"
+  },
+  {
+    "key": "mod+alt+e",
+    "command": "rightPanel.toggleMaximized"
+  },
+  {
+    "key": "mod+shift+b",
+    "command": "threadPanel.toggle",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+t",
+    "command": "rightPanel.new",
+    "when": "rightPanelOpen && !terminalFocus"
   },
   {
     "key": "mod+d",
@@ -53,6 +72,11 @@
     "when": "terminalFocus"
   },
   {
+    "key": "mod+shift+d",
+    "command": "composer.dictation",
+    "when": "!terminalFocus"
+  },
+  {
     "key": "mod+n",
     "command": "terminal.new",
     "when": "terminalFocus"
@@ -61,6 +85,25 @@
     "key": "mod+w",
     "command": "terminal.close",
     "when": "terminalFocus"
+  },
+  {
+    "key": "ctrl+alt+[",
+    "command": "terminal.previous",
+    "when": "terminalFocus && !isMac"
+  },
+  {
+    "key": "ctrl+alt+]",
+    "command": "terminal.next",
+    "when": "terminalFocus && !isMac"
+  },
+  {
+    "key": "mod+w",
+    "command": "rightPanel.close",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+t",
+    "command": "view.reopenClosed"
   },
   {
     "key": "mod+d",
@@ -102,6 +145,11 @@
     "when": "previewFocus"
   },
   {
+    "key": "mod+f",
+    "command": "preview.find",
+    "when": "previewFocus"
+  },
+  {
     "key": "mod+k",
     "command": "commandPalette.toggle",
     "when": "!terminalFocus"
@@ -114,158 +162,6 @@
   {
     "key": "mod+shift+f",
     "command": "projectSearch.toggle",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+alt+shift+t",
-    "command": "themeEditor.toggle"
-  },
-  {
-    "key": "mod+s",
-    "command": "composer.stash",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+n",
-    "command": "chat.new",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+shift+o",
-    "command": "chat.new",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+shift+n",
-    "command": "chat.newLocal",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+shift+m",
-    "command": "modelPicker.toggle",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+o",
-    "command": "editor.openFavorite"
-  },
-  {
-    "key": "mod+shift+backspace",
-    "command": "thread.settle",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+shift+[",
-    "command": "thread.previous"
-  },
-  {
-    "key": "mod+shift+]",
-    "command": "thread.next"
-  },
-  {
-    "key": "mod+1",
-    "command": "thread.jump.1"
-  },
-  {
-    "key": "mod+2",
-    "command": "thread.jump.2"
-  },
-  {
-    "key": "mod+3",
-    "command": "thread.jump.3"
-  },
-  {
-    "key": "mod+4",
-    "command": "thread.jump.4"
-  },
-  {
-    "key": "mod+5",
-    "command": "thread.jump.5"
-  },
-  {
-    "key": "mod+6",
-    "command": "thread.jump.6"
-  },
-  {
-    "key": "mod+7",
-    "command": "thread.jump.7"
-  },
-  {
-    "key": "mod+8",
-    "command": "thread.jump.8"
-  },
-  {
-    "key": "mod+9",
-    "command": "thread.jump.9"
-  },
-  {
-    "key": "mod+1",
-    "command": "modelPicker.jump.1",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+2",
-    "command": "modelPicker.jump.2",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+3",
-    "command": "modelPicker.jump.3",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+4",
-    "command": "modelPicker.jump.4",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+5",
-    "command": "modelPicker.jump.5",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+6",
-    "command": "modelPicker.jump.6",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+7",
-    "command": "modelPicker.jump.7",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+8",
-    "command": "modelPicker.jump.8",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+9",
-    "command": "modelPicker.jump.9",
-    "when": "modelPickerOpen"
-  },
-  {
-    "key": "mod+shift+p",
-    "command": "thread.pin",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+shift+c",
-    "command": "thread.copyReference",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+w",
-    "command": "rightPanel.close",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+[",
-    "command": "navigation.back",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "mod+]",
-    "command": "navigation.forward",
     "when": "!terminalFocus"
   },
   {
@@ -284,6 +180,15 @@
     "when": "!terminalFocus"
   },
   {
+    "key": "mod+alt+shift+t",
+    "command": "themeEditor.toggle"
+  },
+  {
+    "key": "mod+s",
+    "command": "composer.stash",
+    "when": "!terminalFocus"
+  },
+  {
     "key": "mod+shift+enter",
     "command": "thread.steerQueuedMessage",
     "when": "!terminalFocus"
@@ -299,13 +204,48 @@
     "when": "composerFocus && turnRunning"
   },
   {
+    "key": "mod+enter",
+    "command": "composer.sendBackground",
+    "when": "composerFocus && draftThreadRoute"
+  },
+  {
     "key": "mod+alt+enter",
     "command": "composer.sendBackground",
     "when": "composerFocus && draftThreadRoute"
   },
   {
+    "key": "mod+alt+enter",
+    "command": "composer.sendAndNewThread",
+    "when": "composerFocus && !draftThreadRoute"
+  },
+  {
+    "key": "mod+n",
+    "command": "chat.new",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+o",
+    "command": "chat.new",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+n",
+    "command": "chat.newLocal",
+    "when": "!terminalFocus"
+  },
+  {
     "key": "mod+alt+n",
     "command": "chat.newWithoutProject",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+f",
+    "command": "chat.find",
+    "when": "!terminalFocus && !previewFocus"
+  },
+  {
+    "key": "mod+shift+m",
+    "command": "modelPicker.toggle",
     "when": "!terminalFocus"
   },
   {
@@ -321,6 +261,11 @@
   {
     "key": "mod+shift+a",
     "command": "composer.mode",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+x",
+    "command": "composer.workspace",
     "when": "!terminalFocus"
   },
   {
@@ -349,9 +294,136 @@
     "when": "modelPickerOpen"
   },
   {
+    "key": "mod+o",
+    "command": "editor.openFavorite"
+  },
+  {
+    "key": "mod+shift+[",
+    "command": "thread.previous"
+  },
+  {
+    "key": "mod+shift+]",
+    "command": "thread.next"
+  },
+  {
+    "key": "cmd+shift+[",
+    "command": "terminal.previous",
+    "when": "terminalFocus && isMac"
+  },
+  {
+    "key": "cmd+shift+]",
+    "command": "terminal.next",
+    "when": "terminalFocus && isMac"
+  },
+  {
+    "key": "mod+shift+c",
+    "command": "thread.copyReference",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+s",
+    "command": "thread.settle",
+    "when": "!terminalFocus"
+  },
+  {
+    "key": "mod+shift+p",
+    "command": "thread.pin",
+    "when": "!terminalFocus"
+  },
+  {
     "key": "mod+z",
     "command": "thread.undo",
     "when": "!terminalFocus && !editableFocus"
+  },
+  {
+    "key": "mod+1",
+    "command": "thread.jump.1",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+2",
+    "command": "thread.jump.2",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+3",
+    "command": "thread.jump.3",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+4",
+    "command": "thread.jump.4",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+5",
+    "command": "thread.jump.5",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+6",
+    "command": "thread.jump.6",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+7",
+    "command": "thread.jump.7",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+8",
+    "command": "thread.jump.8",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+9",
+    "command": "thread.jump.9",
+    "when": "!modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+1",
+    "command": "modelPicker.jump.1",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+2",
+    "command": "modelPicker.jump.2",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+3",
+    "command": "modelPicker.jump.3",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+4",
+    "command": "modelPicker.jump.4",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+5",
+    "command": "modelPicker.jump.5",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+6",
+    "command": "modelPicker.jump.6",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+7",
+    "command": "modelPicker.jump.7",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+8",
+    "command": "modelPicker.jump.8",
+    "when": "modelPickerOpen && isDesktop"
+  },
+  {
+    "key": "mod+9",
+    "command": "modelPicker.jump.9",
+    "when": "modelPickerOpen && isDesktop"
   },
   {
     "key": "c",
@@ -389,90 +461,8 @@
     "when": "usagePageOpen"
   },
   {
-    "key": "mod+t",
-    "command": "rightPanel.new",
-    "when": "rightPanelOpen && !terminalFocus"
-  },
-  {
-    "key": "mod+shift+t",
-    "command": "view.reopenClosed"
-  },
-  {
-    "key": "mod+alt+enter",
-    "command": "composer.sendAndNewThread",
-    "when": "composerFocus && !draftThreadRoute"
-  },
-  {
-    "key": "mod+enter",
-    "command": "composer.sendBackground",
-    "when": "composerFocus && draftThreadRoute"
-  },
-  {
-    "key": "f13",
-    "command": "model.select.claudeAgent.claude-fable-5"
-  },
-  {
-    "key": "f14",
-    "command": "model.select.claudeAgent.claude-opus-5"
-  },
-  {
-    "key": "f15",
-    "command": "model.select.codex.gpt-5.6-sol"
-  },
-  {
-    "key": "f16",
-    "command": "model.select.codex.gpt-5.6-luna"
-  },
-  {
-    "key": "f17",
-    "command": "reasoning.select.low"
-  },
-  {
-    "key": "f18",
-    "command": "reasoning.select.medium"
-  },
-  {
-    "key": "f19",
-    "command": "reasoning.select.high"
-  },
-  {
-    "key": "mod+f",
-    "command": "chat.find",
-    "when": "!terminalFocus && !previewFocus"
-  },
-  {
-    "key": "alt+m",
-    "command": "modelPicker.toggle",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "alt+e",
-    "command": "composer.effort",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "alt+a",
-    "command": "composer.mode",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "alt+p",
-    "command": "composer.interactionMode",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "alt+h",
-    "command": "composer.host",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "alt+i",
-    "command": "composer.workspace",
-    "when": "!terminalFocus"
-  },
-  {
-    "key": "alt+b",
-    "command": "composer.branch",
-    "when": "!terminalFocus"
+    "key": "mod+shift+5",
+    "command": "usage.period.all",
+    "when": "usagePageOpen"
   }
 ]
