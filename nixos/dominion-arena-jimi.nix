@@ -14,6 +14,17 @@
   # The Dominion app's own files (its network, libTGGAndroid.so, an Android /system),
   # which are never in the store: copied to this host by hand.
   tggFiles = "/home/imalison/projects/tgg-dominion";
+  # Tactician (dominion-zero): promoted binary + checkpoint copied out of the live training tree.
+  tacticianDir = "/home/imalison/.local/state/dominion/tactician";
+  tacticianBin = "${tacticianDir}/dominion-zero";
+  tacticianModel = "${tacticianDir}/model.pt";
+  tacticianMeta = "${tacticianDir}/model.json";
+  tacticianSocket = "/run/tactician/infer.sock";
+  tacticianPython = "/home/imalison/projects/dominion-zero/.venv/bin/python";
+  tacticianRuntimeLibs = lib.makeLibraryPath [
+    pkgs.stdenv.cc.cc.lib
+    pkgs.zlib
+  ];
   # Antigravity seats sign in from their own copy of the token: `agy` run on the host
   # moves ~/.gemini's token file into the keyring, which would sign them all out.
   # Their conversations go in ~/.gemini all the same, where T3 Code counts usage.
@@ -146,10 +157,46 @@ in {
             args = ["--work" tggFiles "join"];
             about = "TGG's network alone";
           }
+          # Tactician: our Set Transformer + Gumbel MCTS model (dominion-zero).
+          {
+            name = "Tactician Search";
+            program = "external";
+            command = tacticianBin;
+            args = ["join" "--socket" tacticianSocket "--state-dir" "/var/lib/dominion/games" "--search-sims" "128" "--determinizations" "16"];
+            metadata_file = tacticianMeta;
+            about = "Set Transformer with Gumbel MCTS (128 sims, 16 worlds)";
+          }
+          {
+            name = "Tactician Policy";
+            program = "external";
+            command = tacticianBin;
+            args = ["join" "--socket" tacticianSocket "--state-dir" "/var/lib/dominion/games" "--search-sims" "0"];
+            metadata_file = tacticianMeta;
+            about = "Set Transformer policy network (no search)";
+          }
         ]
       );
     };
   };
+
+  systemd.services.dominion-tactician = {
+    description = "Tactician (dominion-zero) neural inference server";
+    wantedBy = ["multi-user.target"];
+    before = ["dominion-agents.service"];
+    environment = {
+      LD_LIBRARY_PATH = "/run/opengl-driver/lib:${tacticianRuntimeLibs}";
+    };
+    serviceConfig = {
+      ExecStart = "${tacticianPython} -m dominion_zero.infer_server --checkpoint ${tacticianModel} --socket ${tacticianSocket} --device cuda";
+      User = "imalison";
+      RuntimeDirectory = "tactician";
+      RuntimeDirectoryMode = "0750";
+      Restart = "always";
+      RestartSec = 5;
+    };
+  };
+
+  systemd.services.dominion-agents.wants = ["dominion-tactician.service"];
 
   services.nginx.virtualHosts.${domain} = {
     enableACME = true;
