@@ -20,6 +20,11 @@
     tailscale_ip="$(${config.services.tailscale.package}/bin/tailscale ip -4)"
     exec ${pkgs.wayvnc}/bin/wayvnc --config="$config_file" --log-level=info "$tailscale_ip" 5900
   '';
+  tankFs = device: {
+    inherit device;
+    fsType = "zfs";
+    options = ["nofail"];
+  };
   diskAlertsTopic = "jimi-disk-alerts-f010db69";
   smartdNtfy = pkgs.writeShellScript "smartd-ntfy" ''
     exec ${pkgs.curl}/bin/curl -fsS -H "Title: $SMARTD_SUBJECT" -H "Priority: high" -H "Tags: warning" \
@@ -271,6 +276,27 @@ in {
     fsType = "zfs";
     options = ["nofail"];
   };
+
+  # Bulk home data moved off the root SSD. tank/cache is sync=disabled
+  # (regenerable); tank/data and tank/work keep default sync.
+  fileSystems."/home/imalison/.android" = tankFs "tank/cache/android";
+  fileSystems."/home/imalison/.rustup" = tankFs "tank/cache/rustup";
+  fileSystems."/home/imalison/.cache/railbird-vision" = tankFs "tank/cache/railbird-vision";
+  fileSystems."/home/imalison/.cache/shot_eval_ivan" = tankFs "tank/cache/shot-eval-ivan";
+  fileSystems."/home/imalison/.cache/victory-runtime" = tankFs "tank/cache/victory-runtime";
+  fileSystems."/home/imalison/.local/share/eva" = tankFs "tank/data/eva";
+  fileSystems."/home/imalison/.local/share/railbird-vision-eval" = tankFs "tank/data/railbird-vision-eval";
+  fileSystems."/home/imalison/.local/share/simlock" = tankFs "tank/data/simlock";
+  fileSystems."/home/imalison/.t3/worktrees/dominion-arena" = tankFs "tank/work/t3-worktrees-dominion-arena";
+  fileSystems."/home/imalison/.t3/worktrees/railbird" = tankFs "tank/work/t3-worktrees-railbird";
+  fileSystems."/home/imalison/.t3/worktrees/railbird-mobile" = tankFs "tank/work/t3-worktrees-railbird-mobile";
+  fileSystems."/home/imalison/.t3/worktrees/t3code-assembly" = tankFs "tank/work/t3-worktrees-t3code-assembly";
+  fileSystems."/home/imalison/Downloads" = tankFs "tank/data/downloads";
+  fileSystems."/home/imalison/projects/bitwarden-android" = tankFs "tank/work/projects-bitwarden-android";
+  fileSystems."/home/imalison/projects/dominion-arena" = tankFs "tank/work/projects-dominion-arena";
+  fileSystems."/home/imalison/projects/railbird-mobile" = tankFs "tank/work/projects-railbird-mobile";
+  fileSystems."/home/imalison/projects/t3code" = tankFs "tank/work/projects-t3code";
+  fileSystems."/home/imalison/projects/tgg-dominion" = tankFs "tank/work/projects-tgg-dominion";
 
   # Prefer the SN770 over the QLC Intel 660p.
   swapDevices = [
