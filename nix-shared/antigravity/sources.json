@@ -15,16 +15,16 @@
   "antigravity-cli": {
     "sources": {
       "aarch64-darwin": {
-        "hash": "sha512-owEHRmxu5ms4WNTXmGj1wZREmJPuv83Xya7bCJSuF8xMksuOSbVwe4EM/SPqC7BrbQSldGaEcfUS2yrWkcmk6w==",
-        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-6705709862223872/darwin-arm/cli_mac_arm64.tar.gz"
+        "hash": "sha512-soS4B/51S9a/iQIHe/FYTM6XlVNmN1kzeqLH5lGf/FAy8ATHpOh7xj0Y5/iF+4/FvvtyCAGhIhDN2pwjbA7BYg==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-5842117080252416/darwin-arm/cli_mac_arm64.tar.gz"
       },
       "aarch64-linux": {
-        "hash": "sha512-ZOEwyqr5fil9YiJ1Cq8Ypprdv6CWAoizyaqWVtzAQnHzM25gvTKdGAGeBtZtVmiiWLjYZPL3JXmslYliele/AQ==",
-        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-6705709862223872/linux-arm/cli_linux_arm64.tar.gz"
+        "hash": "sha512-5MIaufLU4gH5h+rBOlephIdNWsW66o+K7XqXa9IY8aaRxstqxnqpMW8WU8Tag7wd8tRHSNALR0jP5QfuXwx/Sg==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-5842117080252416/linux-arm/cli_linux_arm64.tar.gz"
       },
       "x86_64-linux": {
-        "hash": "sha512-NVhRbBscRfGyQEnvhivtD88jIpUAHkuNxkGhNIeLdyZEPPHtzz0QfuG1D6wKbG/Y9MraVtlW3pLXfSbfVkkMGA==",
-        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-6705709862223872/linux-x64/cli_linux_x64.tar.gz"
+        "hash": "sha512-Mp5gdYJrEwR3FAzFPRnFHckjNtQXKDkC0zQUoL704/vJxQTJPYwxdO1eJEnZN47f/vuurKDAocQKSy+3T7f+gQ==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-5842117080252416/linux-x64/cli_linux_x64.tar.gz"
       }
     },
     "version": "1.5.26"
@@ -46,15 +46,15 @@
   "antigravity-ide": {
     "sources": {
       "aarch64-linux": {
-        "hash": "sha256-OpJuMeW820b50NrON9m6SCQ0J9SFGLfqd51rh1li3go=",
-        "url": "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.9.0-4671306730438656/linux-arm/Antigravity%20IDE.tar.gz"
+        "hash": "sha256-eFAubuF4o0ESbQg28Leh24wdvWFCirgP3uVvSKBgZqM=",
+        "url": "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-arm/Antigravity%20IDE.tar.gz"
       },
       "x86_64-linux": {
-        "hash": "sha256-8Bk98lWONf+Y+v6CmlwxihrglXlCNDWX65+XCY4nayM=",
-        "url": "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.9.0-4671306730438656/linux-x64/Antigravity%20IDE.tar.gz"
+        "hash": "sha256-+V1gNio0LnoZGGgltN3lfVAx650cggUZqWftL8gk0J0=",
+        "url": "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-x64/Antigravity%20IDE.tar.gz"
       }
     },
-    "version": "2.9.0",
+    "version": "2.10.0",
     "vscodeVersion": "1.107.0"
   }
 }
