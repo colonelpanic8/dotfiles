@@ -66,17 +66,19 @@
 
   # Headless Hyprland + wayvnc + Dux Shell accessible over Tailscale on TCP 5900.
   # Uses stock nixpkgs Hyprland on aarch64 rather than the workstation GCC-16 build.
+  # With nested = false, Hyprland updates the user session environment so
+  # dms.service starts automatically without a duplicate remote-hyprland-shell unit.
   myModules.fonts = {
     enable = true;
     profile = "minimal";
   };
+  myModules.dux-shell.enable = true;
   myModules.remote-hyprland = {
     enable = true;
     nested = false;
     autoStart = true;
     bindAddress = "0.0.0.0";
     configFile = "/home/imalison/.config/hypr/hyprland.lua";
-    useDms = true;
   };
 
   environment.systemPackages = with pkgs; [
