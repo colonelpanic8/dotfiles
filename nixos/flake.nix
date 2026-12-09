@@ -157,7 +157,9 @@
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
-        fenix.follows = "fenix";
+        # bluer 0.16 does not compile with stable rustc from 2026-11 on.
+        fenix.url = "github:nix-community/fenix/d17fa5c004217ac6e51da9a8c2d2b79b0ed37109";
+        fenix.inputs.nixpkgs.follows = "nixpkgs";
       };
     };
 
