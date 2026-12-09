@@ -234,6 +234,12 @@
     pkgs.gnused
     pkgs.systemd
   ];
+  # Keybinds exec dotfiles scripts such as hypr_shell_ui.
+  sessionPath = lib.concatStringsSep ":" (
+    ["/run/wrappers/bin" "/etc/profiles/per-user/${cfg.user}/bin" "/run/current-system/sw/bin"]
+    ++ lib.optional (options ? dotfiles-worktree) "${config.dotfiles-worktree}/dotfiles/lib/bin"
+    ++ [servicePath]
+  );
   autostartInstall = lib.optionalAttrs cfg.autoStart {
     Install = {
       WantedBy = ["default.target"];
@@ -442,7 +448,7 @@ in {
                     "HYPRLAND_NO_SD_VARS=1"
                     "HYPRLAND_NO_SD_TARGET=1"
                     "IMALISON_REMOTE_HYPRLAND=1"
-                    "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
+                    "PATH=${sessionPath}"
                   ];
                 }
                 else {
@@ -454,7 +460,7 @@ in {
                     "XDG_SESSION_DESKTOP=Hyprland"
                     "XDG_SESSION_TYPE=wayland"
                     "LIBSEAT_BACKEND=seatd"
-                    "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
+                    "PATH=${sessionPath}"
                   ];
                 };
             }
