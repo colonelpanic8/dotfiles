@@ -38,6 +38,8 @@
       inherit (final) pname version src cargoRoot patches;
       hash = "sha256-IYDZOIt0hT+8+CTfnq09PSpETmAUsiqlj7mMamcr5DY=";
     };
+    # nixpkgs skips these zbus tests under their newer module path.
+    checkFlags = (old.checkFlags or []) ++ ["--skip=password::password::tests::test"];
     meta =
       old.meta
       // {
