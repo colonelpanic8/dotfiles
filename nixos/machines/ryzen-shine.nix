@@ -142,6 +142,27 @@
 
   hardware.enableRedistributableFirmware = true;
 
+  # The KEF speakers take the motherboard's optical (S/PDIF) output. Codec
+  # power saving and PipeWire's idle suspend both drop the optical signal, and
+  # it can stay dark after resuming. Keep both the codec and the sink awake.
+  boot.extraModprobeConfig = ''
+    options snd_hda_intel power_save=0
+  '';
+  services.pipewire.wireplumber.extraConfig."51-ryzen-shine-optical-always-on" = {
+    "monitor.alsa.rules" = [
+      {
+        matches = [
+          {
+            "node.name" = "alsa_output.pci-0000_0c_00.4.iec958-stereo";
+          }
+        ];
+        actions.update-props = {
+          "session.suspend-timeout-seconds" = 0;
+        };
+      }
+    ];
+  };
+
   boot.initrd.availableKernelModules = ["nvme" "xhci_pci" "ahci" "usb_storage" "usbhid" "sd_mod"];
 
   hardware.nvidia.modesetting.enable = true;
