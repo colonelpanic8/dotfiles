@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   modulesPath,
@@ -93,6 +94,9 @@
   ];
 
   users.mutableUsers = false;
+  # Hashed login password; the Dux lock screen authenticates against it.
+  age.secrets.imalison-password.file = ../../secrets/imalison-password.marquee.age;
+  users.users.imalison.hashedPasswordFile = config.age.secrets.imalison-password.path;
   security.sudo.wheelNeedsPassword = false;
 
   myUsers.imalison = {

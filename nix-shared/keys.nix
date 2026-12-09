@@ -33,6 +33,7 @@ rec {
   katsMacbookNeoHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJAqN6CiClqgA28ozWj1FGt8GPRx/9Y9VG+D/YGNxCWv kats-macbook-neo";
   alexandersMacbookAirHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFteByp8YTphfqwiYsVfmmQh06IXdbfIi85wYJYtg5wd alexanders-macbook-air";
   msiElliottHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAy9LuSLd3zS8nDLazPT2NJkQyU2OIwaJWllZdV3R5Vl msi-elliott";
+  marqueeHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICulxkuHjiEj3wvvH8lPHfQO2L122k2FavvzLMR6Ateu marquee";
   rescueKeys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEa3QDgHe6/QWK+H34a1rR0+gSCj54OORyLovHZc4Eqd imalison@nixos-rescue-usb-2026-08-18"
   ];
