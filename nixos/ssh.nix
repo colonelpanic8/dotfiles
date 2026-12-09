@@ -1,10 +1,11 @@
-{pkgs, ...}: {
+{lib, ...}: {
   # TODO: reenable
   # security.pam.sshAgentAuth.enable = true;
   services.avahi = {
     enable = true;
     nssmdns4 = true;
     nssmdns6 = true;
+    openFirewall = lib.mkDefault true;
     settings.publish = {
       disable-publishing = false;
       disable-user-service-publishing = false;
@@ -14,7 +15,17 @@
       publish-hinfo = true;
     };
     extraServiceFiles = {
-      ssh = "''${pkgs.avahi}/etc/avahi/services/ssh.service";
+      ssh = ''
+        <?xml version="1.0" standalone='no'?><!--*-nxml-*-->
+        <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+        <service-group>
+          <name replace-wildcards="yes">%h</name>
+          <service>
+            <type>_ssh._tcp</type>
+            <port>22</port>
+          </service>
+        </service-group>
+      '';
     };
   };
 
@@ -35,7 +46,7 @@
       AllowTcpForwarding = true;
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
-      X11Forwarding = true;
+      X11Forwarding = lib.mkDefault true;
     };
   };
 

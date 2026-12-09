@@ -1,8 +1,8 @@
 {
   config,
   lib,
+  options,
   pkgs,
-  makeEnable,
   ...
 }: let
   cfg = config.myModules.remote-hyprland;
@@ -239,234 +239,268 @@
       WantedBy = ["default.target"];
     };
   };
-  enabledModule = makeEnable config "myModules.remote-hyprland" false {
-    myModules.hyprland.enable = true;
+  effectiveShellCommand =
+    if cfg.shellCommand != null
+    then cfg.shellCommand
+    else if cfg.useDms
+    then "${config.system.build.dms}/bin/dms run"
+    else null;
+  effectiveShellEnvironment =
+    if cfg.shellEnvironment != []
+    then cfg.shellEnvironment
+    else if cfg.useDms
+    then config.home-manager.users.${cfg.user}.systemd.user.services.dms.Service.Environment
+    else [];
+  hasHyprlandModule = options ? myModules && options.myModules ? hyprland && options.myModules.hyprland ? enable;
+  hasDuxShellModule = options ? myModules && options.myModules ? dux-shell && options.myModules.dux-shell ? enable;
+in {
+  options.myModules.remote-hyprland = {
+    enable = lib.mkEnableOption "headless Hyprland session for remote VNC access";
 
-    services.seatd = lib.mkIf (!cfg.nested) {
-      enable = true;
-      group = "video";
+    user = lib.mkOption {
+      type = lib.types.str;
+      default = config.myModules.primaryUser or "imalison";
+      description = "User account that owns the remote Hyprland session.";
     };
 
-    # seatd's upstream unit is Type=notify wrapped in sdnotify-wrapper, but the
-    # readiness notification never reaches systemd on this host, so it hits the
-    # 90s start timeout and restart-loops forever (counter climbed past 50),
-    # tearing down /run/seatd.sock on every cycle and breaking any libseat
-    # client (e.g. a headless Hyprland). seatd creates its socket immediately on
-    # startup, so Type=simple is sufficient and stays active.
-    systemd.services.seatd = lib.mkIf (!cfg.nested) {
-      serviceConfig.Type = lib.mkForce "simple";
+    bindAddress = lib.mkOption {
+      type = lib.types.str;
+      default = "127.0.0.1";
+      description = "Address for wayvnc to bind. Keep localhost when using SSH or Tailscale forwarding.";
     };
 
-    users.manageLingering = true;
-    users.users.${cfg.user} = {
-      linger = true;
-      # The nested host opens the synthetic uinput devices itself.
-      extraGroups = lib.mkIf cfg.nested ["input"];
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 5900;
+      description = "TCP port for wayvnc.";
     };
 
-    environment.systemPackages = [wayvncPackage];
+    openTailscaleFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = cfg.bindAddress != "127.0.0.1";
+      defaultText = lib.literalExpression ''config.myModules.remote-hyprland.bindAddress != "127.0.0.1"'';
+      description = "Allow TCP connections to the VNC port on tailscale0.";
+    };
 
-    home-manager.users.${cfg.user} = {
-      systemd.user.services = {
-        remote-hyprland =
-          {
-            Unit = {
-              Description = "Headless Hyprland session for remote VNC access";
-              After = ["default.target"];
-              # Bring VNC and the shell back whenever the session (re)starts.
-              Wants = ["remote-hyprland-wayvnc.service"] ++ lib.optional (cfg.shellCommand != null) "remote-hyprland-shell.service";
-            };
-            Service =
-              if cfg.nested
-              then {
-                ExecStart = "${pkgs.sway}/bin/sway --config ${nestedHostConfig}";
-                Restart = "on-failure";
-                RestartSec = 5;
-                # start-hyprland aborts in its SIGTERM handler and leaves the
-                # nested Hyprland running without a host.
-                TimeoutStopSec = 10;
-                UnsetEnvironment = ["WAYLAND_DISPLAY" "DISPLAY" "HYPRLAND_INSTANCE_SIGNATURE"];
-                Environment = [
-                  "WLR_BACKENDS=headless,libinput"
-                  "WLR_LIBINPUT_NO_DEVICES=1"
-                  # libinput needs a session; noop opens /dev/input directly
-                  # (the user is in the input group) without a logind seat.
-                  "LIBSEAT_BACKEND=noop"
-                  "WLR_RENDERER=gles2"
-                  "WLR_RENDER_DRM_DEVICE=${cfg.renderNode}"
-                  "XDG_CURRENT_DESKTOP=Hyprland"
-                  "XDG_SESSION_DESKTOP=Hyprland"
-                  "XDG_SESSION_TYPE=wayland"
-                  # Keep this instance out of the user manager's session environment.
-                  "HYPRLAND_NO_SD_NOTIFY=1"
-                  "HYPRLAND_NO_SD_VARS=1"
-                  "HYPRLAND_NO_SD_TARGET=1"
-                  "IMALISON_REMOTE_HYPRLAND=1"
-                  "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
-                ];
-              }
-              else {
-                ExecStart = "${hyprlandPackage}/bin/start-hyprland --path ${hyprlandPackage}/bin/Hyprland -- --config ${hyprlandConfigFile}";
-                Restart = "on-failure";
-                RestartSec = 5;
-                Environment = [
-                  "XDG_CURRENT_DESKTOP=Hyprland"
-                  "XDG_SESSION_DESKTOP=Hyprland"
-                  "XDG_SESSION_TYPE=wayland"
-                  "LIBSEAT_BACKEND=seatd"
-                  "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
-                ];
+    output = lib.mkOption {
+      type = lib.types.str;
+      default = "remote";
+      description = "Stable Hyprland headless output name captured by wayvnc.";
+    };
+
+    width = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 1920;
+      description = "Remote output width.";
+    };
+
+    height = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 1080;
+      description = "Remote output height.";
+    };
+
+    refreshRate = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 60;
+      description = "Remote output refresh rate.";
+    };
+
+    scale = lib.mkOption {
+      type = lib.types.number;
+      default = 1;
+      description = "Remote output scale.";
+    };
+
+    terminalCommand = lib.mkOption {
+      type = lib.types.str;
+      default = "${pkgs.ghostty}/bin/ghostty --gtk-single-instance=false";
+      description = "Command launched for the default terminal binding and initial window.";
+    };
+
+    autoStart = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Whether to start the remote Hyprland session automatically with the
+        user's systemd manager. Unless `nested` is set, keep this disabled on
+        single-GPU hosts with an active display manager, because Hyprland
+        needs DRM master.
+      '';
+    };
+
+    nested = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Run Hyprland as the fullscreen client of an invisible headless sway
+        that renders on `renderNode`. This needs neither seatd nor DRM
+        master, so it coexists with a display manager and a physical
+        session on the same GPU.
+      '';
+    };
+
+    renderNode = lib.mkOption {
+      type = lib.types.str;
+      default = "/dev/dri/renderD128";
+      description = "DRM render node used by the nested session's host compositor.";
+    };
+
+    useDms = lib.mkEnableOption "Dux Shell (DMS) inside the remote Hyprland session";
+
+    shellCommand = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Desktop shell to run inside the remote session, bound to its lifetime.";
+    };
+
+    shellEnvironment = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "Extra `Environment=` entries for the remote session's shell.";
+    };
+
+    configFile = lib.mkOption {
+      type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+      default = null;
+      example = "/home/alice/.config/hypr/hyprland.lua";
+      description = "Hyprland config to load instead of the built-in minimal one.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable (lib.mkMerge [
+    (lib.optionalAttrs hasHyprlandModule {
+      myModules.hyprland.enable = true;
+    })
+    (lib.optionalAttrs hasDuxShellModule {
+      myModules.dux-shell.enable = lib.mkIf cfg.useDms (lib.mkDefault true);
+    })
+    {
+      programs.hyprland.enable = lib.mkDefault true;
+
+      networking.firewall.interfaces.tailscale0.allowedTCPPorts = lib.mkIf cfg.openTailscaleFirewall [
+        cfg.port
+      ];
+
+      services.seatd = lib.mkIf (!cfg.nested) {
+        enable = true;
+        group = "video";
+      };
+
+      # seatd's upstream unit is Type=notify wrapped in sdnotify-wrapper, but the
+      # readiness notification never reaches systemd on this host, so it hits the
+      # 90s start timeout and restart-loops forever (counter climbed past 50),
+      # tearing down /run/seatd.sock on every cycle and breaking any libseat
+      # client (e.g. a headless Hyprland). seatd creates its socket immediately on
+      # startup, so Type=simple is sufficient and stays active.
+      systemd.services.seatd = lib.mkIf (!cfg.nested) {
+        serviceConfig.Type = lib.mkForce "simple";
+      };
+
+      users.manageLingering = true;
+      users.users.${cfg.user} = {
+        linger = true;
+        # The nested host opens the synthetic uinput devices itself.
+        extraGroups = lib.mkIf cfg.nested ["input"];
+      };
+
+      environment.systemPackages = [wayvncPackage];
+
+      home-manager.users.${cfg.user} = {
+        systemd.user.services = {
+          remote-hyprland =
+            {
+              Unit = {
+                Description = "Headless Hyprland session for remote VNC access";
+                After = ["default.target"];
+                # Bring VNC and the shell back whenever the session (re)starts.
+                Wants = ["remote-hyprland-wayvnc.service"] ++ lib.optional (effectiveShellCommand != null) "remote-hyprland-shell.service";
               };
-          }
-          // autostartInstall;
+              Service =
+                if cfg.nested
+                then {
+                  ExecStart = "${pkgs.sway}/bin/sway --config ${nestedHostConfig}";
+                  Restart = "on-failure";
+                  RestartSec = 5;
+                  # start-hyprland aborts in its SIGTERM handler and leaves the
+                  # nested Hyprland running without a host.
+                  TimeoutStopSec = 10;
+                  UnsetEnvironment = ["WAYLAND_DISPLAY" "DISPLAY" "HYPRLAND_INSTANCE_SIGNATURE"];
+                  Environment = [
+                    "WLR_BACKENDS=headless,libinput"
+                    "WLR_LIBINPUT_NO_DEVICES=1"
+                    # libinput needs a session; noop opens /dev/input directly
+                    # (the user is in the input group) without a logind seat.
+                    "LIBSEAT_BACKEND=noop"
+                    "WLR_RENDERER=gles2"
+                    "WLR_RENDER_DRM_DEVICE=${cfg.renderNode}"
+                    "XDG_CURRENT_DESKTOP=Hyprland"
+                    "XDG_SESSION_DESKTOP=Hyprland"
+                    "XDG_SESSION_TYPE=wayland"
+                    # Keep this instance out of the user manager's session environment.
+                    "HYPRLAND_NO_SD_NOTIFY=1"
+                    "HYPRLAND_NO_SD_VARS=1"
+                    "HYPRLAND_NO_SD_TARGET=1"
+                    "IMALISON_REMOTE_HYPRLAND=1"
+                    "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
+                  ];
+                }
+                else {
+                  ExecStart = "${hyprlandPackage}/bin/start-hyprland --path ${hyprlandPackage}/bin/Hyprland -- --config ${hyprlandConfigFile}";
+                  Restart = "on-failure";
+                  RestartSec = 5;
+                  Environment = [
+                    "XDG_CURRENT_DESKTOP=Hyprland"
+                    "XDG_SESSION_DESKTOP=Hyprland"
+                    "XDG_SESSION_TYPE=wayland"
+                    "LIBSEAT_BACKEND=seatd"
+                    "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
+                  ];
+                };
+            }
+            // autostartInstall;
 
-        remote-hyprland-wayvnc = {
-          Unit = {
-            Description = "VNC server for the headless Hyprland session";
-            After = ["remote-hyprland.service"];
-            BindsTo = ["remote-hyprland.service"];
-          };
-          Service = {
-            ExecStart = "${remoteHyprlandWithInstance} ${remoteHyprlandStartVnc}";
-            Restart = "always";
-            RestartSec = 5;
-            Environment = [
-              "XDG_CURRENT_DESKTOP=Hyprland"
-              "XDG_SESSION_DESKTOP=Hyprland"
-              "XDG_SESSION_TYPE=wayland"
-              "LIBSEAT_BACKEND=seatd"
-              "PATH=${servicePath}"
-            ];
-          };
-        };
-
-        remote-hyprland-shell = lib.mkIf (cfg.shellCommand != null) {
-          Unit = {
-            Description = "Desktop shell for the headless Hyprland session";
-            After = ["remote-hyprland.service"];
-            BindsTo = ["remote-hyprland.service"];
-          };
-          Service = {
-            ExecStart = "${remoteHyprlandWithInstance} ${cfg.shellCommand}";
-            Restart = "always";
-            RestartSec = 3;
-            Environment =
-              [
+          remote-hyprland-wayvnc = {
+            Unit = {
+              Description = "VNC server for the headless Hyprland session";
+              After = ["remote-hyprland.service"];
+              BindsTo = ["remote-hyprland.service"];
+            };
+            Service = {
+              ExecStart = "${remoteHyprlandWithInstance} ${remoteHyprlandStartVnc}";
+              Restart = "always";
+              RestartSec = 5;
+              Environment = [
                 "XDG_CURRENT_DESKTOP=Hyprland"
                 "XDG_SESSION_DESKTOP=Hyprland"
                 "XDG_SESSION_TYPE=wayland"
-              ]
-              ++ cfg.shellEnvironment;
+                "LIBSEAT_BACKEND=seatd"
+                "PATH=${servicePath}"
+              ];
+            };
+          };
+
+          remote-hyprland-shell = lib.mkIf (effectiveShellCommand != null) {
+            Unit = {
+              Description = "Desktop shell for the headless Hyprland session";
+              After = ["remote-hyprland.service"];
+              BindsTo = ["remote-hyprland.service"];
+            };
+            Service = {
+              ExecStart = "${remoteHyprlandWithInstance} ${effectiveShellCommand}";
+              Restart = "always";
+              RestartSec = 3;
+              Environment =
+                [
+                  "XDG_CURRENT_DESKTOP=Hyprland"
+                  "XDG_SESSION_DESKTOP=Hyprland"
+                  "XDG_SESSION_TYPE=wayland"
+                ]
+                ++ effectiveShellEnvironment;
+            };
           };
         };
       };
-    };
-  };
-in
-  enabledModule
-  // {
-    options = lib.recursiveUpdate enabledModule.options {
-      myModules.remote-hyprland = {
-        user = lib.mkOption {
-          type = lib.types.str;
-          default = "imalison";
-          description = "User account that owns the remote Hyprland session.";
-        };
-
-        bindAddress = lib.mkOption {
-          type = lib.types.str;
-          default = "127.0.0.1";
-          description = "Address for wayvnc to bind. Keep localhost when using SSH or Tailscale forwarding.";
-        };
-
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 5900;
-          description = "TCP port for wayvnc.";
-        };
-
-        output = lib.mkOption {
-          type = lib.types.str;
-          default = "remote";
-          description = "Stable Hyprland headless output name captured by wayvnc.";
-        };
-
-        width = lib.mkOption {
-          type = lib.types.ints.positive;
-          default = 1920;
-          description = "Remote output width.";
-        };
-
-        height = lib.mkOption {
-          type = lib.types.ints.positive;
-          default = 1080;
-          description = "Remote output height.";
-        };
-
-        refreshRate = lib.mkOption {
-          type = lib.types.ints.positive;
-          default = 60;
-          description = "Remote output refresh rate.";
-        };
-
-        scale = lib.mkOption {
-          type = lib.types.number;
-          default = 1;
-          description = "Remote output scale.";
-        };
-
-        terminalCommand = lib.mkOption {
-          type = lib.types.str;
-          default = "${pkgs.ghostty}/bin/ghostty --gtk-single-instance=false";
-          description = "Command launched for the default terminal binding and initial window.";
-        };
-
-        autoStart = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = ''
-            Whether to start the remote Hyprland session automatically with the
-            user's systemd manager. Unless `nested` is set, keep this disabled on
-            single-GPU hosts with an active display manager, because Hyprland
-            needs DRM master.
-          '';
-        };
-
-        nested = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = ''
-            Run Hyprland as the fullscreen client of an invisible headless sway
-            that renders on `renderNode`. This needs neither seatd nor DRM
-            master, so it coexists with a display manager and a physical
-            session on the same GPU.
-          '';
-        };
-
-        renderNode = lib.mkOption {
-          type = lib.types.str;
-          default = "/dev/dri/renderD128";
-          description = "DRM render node used by the nested session's host compositor.";
-        };
-
-        shellCommand = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Desktop shell to run inside the remote session, bound to its lifetime.";
-        };
-
-        shellEnvironment = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [];
-          description = "Extra `Environment=` entries for the remote session's shell.";
-        };
-
-        configFile = lib.mkOption {
-          type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
-          default = null;
-          example = "/home/alice/.config/hypr/hyprland.lua";
-          description = "Hyprland config to load instead of the built-in minimal one.";
-        };
-      };
-    };
-  }
+    }
+  ]);
+}

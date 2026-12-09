@@ -5,7 +5,7 @@
   pkgs,
   ...
 }: let
-  desktop = config.myModules.desktop.enable;
+  desktop = config.myModules.desktop.enable or false;
   serverUrl = "https://jimi-hendnix.taileb3aad.ts.net:8222";
   bitwardenPasskey = pkgs.callPackage ../../packages/bitwarden-desktop-passkey {};
   # The desktop app has no config file; its server lives in Electron's data.json.

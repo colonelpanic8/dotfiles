@@ -50,10 +50,14 @@
     inherit (forkShell) meta;
   };
 in {
+  imports = [
+    ../options.nix
+  ];
+
   options.myModules.dux-shell.enable =
     lib.mkEnableOption "Dux Shell with the personal desktop integrations"
     // {
-      default = config.myModules.hyprland.enable;
+      default = config.myModules.hyprland.enable or false;
     };
 
   config = lib.mkIf cfg.enable {

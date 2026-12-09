@@ -228,6 +228,7 @@
     services.greenclip.enable = true;
     imports = [
       inputs.cua-driver.nixosModules.cua-driver
+      ./chrome-extensions.nix
       ./fonts.nix
       ./eva.nix
       ./hyprland.nix
