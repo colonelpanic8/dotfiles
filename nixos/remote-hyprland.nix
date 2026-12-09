@@ -314,7 +314,7 @@
                   "XDG_SESSION_DESKTOP=Hyprland"
                   "XDG_SESSION_TYPE=wayland"
                   "LIBSEAT_BACKEND=seatd"
-                  "PATH=${servicePath}"
+                  "PATH=/run/wrappers/bin:/etc/profiles/per-user/${cfg.user}/bin:/run/current-system/sw/bin:${servicePath}"
                 ];
               };
           }

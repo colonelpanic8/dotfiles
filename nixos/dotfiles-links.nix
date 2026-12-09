@@ -20,7 +20,7 @@
   # managed user on a shared machine.
   worktreeRoot = nixos.config.dotfiles-worktree or "/srv/dotfiles";
   worktreeDotfiles = "${worktreeRoot}/dotfiles";
-  cuaDriverEnabled = nixos.config.services.cua-driver.enable;
+  cuaDriverEnabled = nixos.config.services.cua-driver.enable or false;
   claudeSkillsDir = "${config.home.homeDirectory}/.local/share/cua-driver/claude-skills";
 
   # Use the flake source for enumeration (pure), but point links at the worktree.
@@ -129,11 +129,11 @@ in {
   # and ~/.codex/skills/* dangle when the checkout lives outside ~/dotfiles.
   myModules.codexGeneratedSkills.worktreeCodexDir = "${worktreeDotfiles}/codex";
   myModules.codexGeneratedSkills.computerUseLinuxPackage =
-    if nixos.config.myModules.computerUseLinux.enable
+    if (nixos.config.myModules.computerUseLinux.enable or false)
     then pkgs.computer-use-linux
     else null;
   myModules.codexGeneratedSkills.cuaDriverPackage =
-    if nixos.config.services.cua-driver.enable
+    if (nixos.config.services.cua-driver.enable or false)
     then nixos.config.services.cua-driver.package
     else null;
   myModules.codexGeneratedSkills.gmessagesPackage =
