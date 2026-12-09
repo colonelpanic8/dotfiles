@@ -12,6 +12,8 @@ python /srv/dotfiles/dotfiles/agents/skills/disk-space-assessment/scripts/direnv
 
 The script writes a timestamped JSON artifact under `/srv/disk-space-assessments/` (the shared `SAFE_NCDU_DIR` location, not a per-user `~/.cache` dir) and updates `latest-direnv-gc-roots.json`. Preserve the timestamped artifact with the related ncdu snapshots.
 
+On multi-user hosts, a Nix root can name a `.direnv` inside another user's private home. If statting it raises `PermissionError`, rerun the audit with `/run/wrappers/bin/sudo -n python3` to include every project's timestamps.
+
 ## Interpret the Measures
 
 - **Raw roots**: every `.direnv` entry reported by `nix-store --gc --print-roots`; several may point to the same store target.
