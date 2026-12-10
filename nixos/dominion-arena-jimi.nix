@@ -100,7 +100,6 @@ in {
     agents = {
       enable = true;
       user = "imalison";
-      atOnce = 40;
       # TGG Search reads the game it plays from the server's snapshot.
       readGames = true;
       settings.clock_aware = {
