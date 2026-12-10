@@ -19,7 +19,7 @@
     "grok": { "driver": "grok", "usageAccess": "allowed" },
     "pi": { "driver": "pi", "usageAccess": "allowed" },
     "opencode": { "driver": "opencode", "usageAccess": "allowed" },
-    "muse": { "driver": "muse", "enabled": false, "usageAccess": "allowed" },
+    "muse": { "driver": "muse", "usageAccess": "allowed" },
     "cursor": { "driver": "cursor", "usageAccess": "allowed" }
   }
 }
