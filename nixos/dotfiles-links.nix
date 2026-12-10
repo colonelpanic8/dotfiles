@@ -140,6 +140,14 @@ in {
     if (nixos.config.myModules.googleMessages.enable or false)
     then pkgs.google-messages-multidevice-bridge
     else null;
+  myModules.codexGeneratedSkills.blenderMcpPackage =
+    if (nixos.config.myModules.agent3d.enable or false)
+    then pkgs.blender-mcp
+    else null;
+  myModules.codexGeneratedSkills.scultaPackage =
+    if (nixos.config.myModules.agent3d.enable or false)
+    then pkgs.sculta
+    else null;
 
   # Home Manager directory links for .emacs.d resolve through the store on this
   # machine, which breaks Elpaca's writable state under ~/.emacs.d/elpaca.

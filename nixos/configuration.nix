@@ -5,6 +5,7 @@
   ...
 }: {
   imports = [
+    ./agent-3d.nix
     ./agent-thread-backup.nix
     ./agent-workspace.nix
     ./android.nix

@@ -46,6 +46,16 @@
         command = "${lib.getExe' pkgs.google-messages-multidevice-bridge "gmessages"}";
         args = ["mcp"];
       };
+    }
+    // lib.optionalAttrs (config.myModules.agent3d.enable or false) {
+      blender = {
+        type = "stdio";
+        command = lib.getExe pkgs.blender-mcp;
+      };
+      sculta = {
+        type = "stdio";
+        command = lib.getExe' pkgs.sculta "sculta-mcp";
+      };
     };
   managedServersJson = builtins.toJSON managedServers;
 in
