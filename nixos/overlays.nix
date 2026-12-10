@@ -20,14 +20,7 @@
         # (import ./nvidia-container-toolkit-overlay.nix)
         (import ./emacs-overlay.nix)
         (import ../nix-shared/overlays)
-        (final: _prev: {
-          t3code =
-            (import "${inputs.t3code}/nix/package.nix" {
-              buildCommit = inputs.t3code.rev or "";
-              pkgs = final;
-              self = inputs.t3code;
-            }).client;
-        })
+        inputs.t3code.overlays.client
         inputs.google-messages-bridge.overlays.default
         (final: prev: let
           unwrapped = prev.t3code.unwrapped;
