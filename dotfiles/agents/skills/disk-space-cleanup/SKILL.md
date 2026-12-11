@@ -176,8 +176,35 @@ Machine-specific note:
 - 2026-11-12 `jimi-hendnix`, later that day (`/` 83%, 153G free): a follow-up "clean up the Rust stuff" request found Rust was no longer the problem. The total was about 54G: `~/.cargo/build` 41G, all project `target/` dirs 3.6G (`CARGO_BUILD_BUILD_DIR` keeps them small), registry 3.1G, and `~/.rustup` 6G. 16 of 20 shards had files written within 30 minutes, yet `pgrep` showed no cargo or rustc. Builds in sandboxed agents run in other PID namespaces, so trust shard mtimes over `pgrep`. Only four shards (3.8G) had gone eight or more hours without a write and had no `/proc` refs, and they were removed. Concurrent builds absorbed the gain in `df`. Home-wide, the larger levers were `~/projects` (136G), `~/.cache` (64G), `~/.local` (46G), `~/Games.ext4-old` (43G) and `~/.gradle` (22G). In the agent shell, `find` is a wrapper function, so call `/run/current-system/sw/bin/find` inside `bash -c` scans.
 - 2026-11-16 `jimi-hendnix` (`/` 99%, 14G free -> 91%, 80G free; **+66G**). `~/.cargo/build` was 146G in 15 shards. One shard was 61G (`debug` + `release` + `wasm32` + `wasm-dev` + `wasm-release`, written 24 minutes earlier). Shard `deps/*.d` files list only registry paths, so attribute shards by `.fingerprint` crate names: 11 were dominion-arena and railbird-vision. Eleven shards had no write in at least 146 minutes and no `/proc` refs; deleting them freed 66G. A follow-up `nix-store --gc` freed nothing. The same day, `~/.cargo/build` and `~/.gradle` were moved onto the ZFS pool `tank` as `tank/cache/{cargo-build,gradle}` (`sync=disabled`, lz4, legacy mounts declared in `machines/jimi-hendnix.nix`). That took `/` to 81% (176G free). lz4 compressed cargo shards 2.6x and Gradle 1.6x. Copying 93G of small files took about 3.5 minutes. To move a live cache, stage-mount the dataset elsewhere and `cp -a` the idle contents. Then `mv` the old dir aside, mount the dataset at the real path, and copy in any shard that was busy during staging. Disk numbers for these caches now come from `zfs list -r tank/cache`, not `df /`.
 - 2026-11-25 `ryzen-shine` (`/` 100%, 4.4G free -> 96%, 80G free; **+76G**). Several T3 dominion-arena worktree agents filled `~/.cargo/build` to 183G within the day; builds died with ENOSPC (cargo temp dir, `git add` index write). Another session's `sudo nix-collect-garbage -d` was already running, so it was left to finish. Ranking shards by their newest file's mtime (`find <shard> -type f -printf '%T@\n' | sort -n | tail -1`) found 39 untouched for 150+ minutes (~79G) and none referenced from `/proc/*/{cwd,exe,fd,maps}`; each was rechecked with `find -mmin -150` just before `rm -rf`. Concurrent builds took back about 17G within the hour.
+- 2026-12-09 `ryzen-shine` (`/` 100%, 0.5G free -> 87%, 241G free; **+240G**). This time `~/.cargo/build` held only 6G in 7 shards, five of them busy. The Rust waste was in project `target/` dirs: 340 dirs totaling 59G under `~/projects/**/.worktrees` and `~/.t3/worktrees/{dominion-arena,dominion-engine,subtr-actor}`, so `CARGO_BUILD_BUILD_DIR` does not keep every target small. List them fast with `find <roots> -xdev -maxdepth 7 \( -name node_modules -o -name .git \) -prune -o -type d -name target -prune -print`, then size them with `xargs -P 16 du -sm`. Treat a target as idle if no file was written in 6h and nothing in `/proc/*/{cwd,exe,fd,maps}` points into it. The guarded helper removed 294 idle targets (54G). Caveats:
+  - `rust_target_dirs.py delete` rejects the whole batch at the first non-Cargo path. Pre-filter for a `Cargo.toml` ancestor. The rejects were `Hyprland/src/layout/target` plus four `rmk*` worktree `target` dirs.
+  - The maturin-built `railbird/railbird-vision/target` (9.1G) has no `CACHEDIR.TAG`, so don't use that tag as the only Cargo test.
+  - At 0 free, a Claude Code Bash call returns a "Disk full" error and loses its output. Free a single large verified path first, then retry.
+  - `systemctl is-active --quiet` fails for an `activating` oneshot, so a monitor loop on it ends while the GC is still running. Wait with `[ -d /proc/<pid> ]`, not `kill -0`, which fails with EPERM on root's GC process.
+  - Other easy wins: `--delete-generations +5` (29 -> 5 generations) plus one `nix-store --gc` was the largest lever: 50,441 paths, 119.8 GiB. A second GC after removing the `.direnv` roots freed 12.9 GiB more. `pnpm_11 store prune` freed 3.5G. Gradle `caches/{8.14.3,8.9}` plus their wrapper dists, with no file touched in 14 days, freed 6.7G. Only 7 `.direnv` dirs were 14+ days idle.
+- The Dec 10 follow-up on `ryzen-shine` reclaimed 108 GiB of Rust outputs.
+  Check that Git tracks nothing under each target and inspect its immediate
+  children before deleting it. Cargo profile names can be custom
+  (`railbird-vision/target/climb` was a Cargo profile). In a mixed target,
+  delete only verified profile directories. Centralized intermediate shards
+  can contain only `debug/{build,incremental}` with a `.cargo-build-lock`.
+  They may have no `deps` or `.fingerprint` directory.
 
 ## Step 4: Investigation with `ncdu` and `du`
+
+For worktree dependency cleanup, scope `git clean -ndX` and then
+`git clean -fdX` to each explicit Git-ignored `node_modules` path.
+Verify that Git tracks no files underneath and that the checkout has a
+package manifest and lockfile. Preserve paths used by live processes or
+shared through symlinks. Count a hardlinked inode as reclaimable only when
+the deletion set includes every link.
+
+On `ryzen-shine` on Dec 11, two React Native Android manifests appeared
+recently edited in 12 Railbird Mobile worktrees because they shared inodes
+with the primary checkout. Compare device and inode before treating a
+file timestamp as local activity. With the primary copy retained and
+no local writes or live references, cleaning those installs freed 12.6 GiB
+from 38.2 GiB of summed per-install usage.
 
 Avoid mounted or remote filesystems when profiling space. Load ignore patterns from `references/ignore-paths.md`.
 
@@ -455,6 +482,12 @@ Machine-specific heavy hitters seen in practice:
 ## Step 5: `/nix/store` Deep Dive
 
 When `/nix/store` is still large after GC, inspect root causes instead of deleting random paths.
+
+Measure `/nix/var/nix/builds` separately. On `ryzen-shine`, 19.5 GiB of
+Nix build sandboxes from interrupted builds were still present after two
+store GC runs. Group `nix-<pid>-*` directories by PID, check recursive
+write times, and check mount and process references (including cwd, root,
+fd, and maps) before proposing any specific sandbox for removal.
 
 Useful commands:
 
