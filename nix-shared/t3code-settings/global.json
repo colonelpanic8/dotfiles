@@ -48,5 +48,6 @@
   "githubStarPromptDismissed": true,
   "sidebarAutoSettleAfterDays": null,
   "sidebarAutoSettleOnMerge": false,
-  "addProjectBaseDirectory": "~/projects"
+  "addProjectBaseDirectory": "~/projects",
+  "threadGroupsEnabled": true
 }
