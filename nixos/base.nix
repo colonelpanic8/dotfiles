@@ -161,6 +161,42 @@ in {
       services.tzupdate.enable = true;
       systemd.services.tzupdate.wantedBy = pkgs.lib.mkForce [];
       systemd.timers.tzupdate.timerConfig.Persistent = pkgs.lib.mkForce false;
+      # tzupdate takes the first geolocation API to answer, so one bad provider
+      # can flip the zone. Require agreement across providers instead.
+      systemd.services.tzupdate.path = [pkgs.curl pkgs.jq];
+      systemd.services.tzupdate.script = pkgs.lib.mkForce ''
+        zoneinfo=${pkgs.tzdata}/share/zoneinfo
+        current="$(timedatectl show -p Timezone --value)"
+        query() { curl -fsS --max-time 10 "$1" 2>/dev/null | jq -r "$2 // empty" 2>/dev/null || true; }
+        mapfile -t answers < <(
+          {
+            query https://ipinfo.io/json .timezone &
+            query http://ip-api.com/json/ .timezone &
+            query https://ipwho.is/ .timezone.id &
+            query https://api.ipbase.com/v1/json/ .time_zone &
+            query https://ipapi.co/json/ .timezone &
+            wait
+          } | while read -r tz; do
+            if [[ $tz =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ && -f $zoneinfo/$tz ]]; then
+              echo "$tz"
+            fi
+          done
+        )
+        echo "Provider answers: ''${answers[*]:-none}"
+        if (( ''${#answers[@]} == 0 )); then
+          echo "No usable answers; keeping '$current'"
+          exit 0
+        fi
+        read -r count best < <(printf '%s\n' "''${answers[@]}" | sort | uniq -c | sort -rn | head -n1)
+        if (( count < 2 || count * 2 <= ''${#answers[@]} )); then
+          echo "No consensus; keeping '$current'"
+        elif [[ $best != "$current" ]]; then
+          echo "Setting timezone to '$best' ($count/''${#answers[@]} agree)"
+          timedatectl set-timezone "$best"
+        else
+          echo "Timezone '$current' confirmed ($count/''${#answers[@]} agree)"
+        fi
+      '';
 
       # TODO: Add a comment explaining what this does.
       services.locate.enable = true;
