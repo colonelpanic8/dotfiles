@@ -47,10 +47,20 @@ Keep timestamped files intact for iterative analysis. Report their absolute path
 df -h /
 df -h /home
 df -h /nix
+df -B1 /
 findmnt -rn -o TARGET,FSTYPE,SOURCE,OPTIONS
 ```
 
 Record used/free space and whether `/home`, `/nix`, or other large paths are separate mounts. Note active builds or services that may cause measurements to move during the assessment.
+
+Reconcile `df` used bytes against hardlink-aware allocations from the scans. A
+mount whose source is the root device with a bracketed subdirectory, such as
+`/dev/nvme0n1p4[/nix/store]`, uses the same physical capacity. Scan that subtree
+separately when the root snapshot excludes it, then include it once in the
+accounting. On ext4, compare filesystem size minus used and available bytes
+with `tune2fs -l` on the verified device. Report the reserve separately from
+allocated data. Check deleted-but-open files and data hidden under mountpoints
+when the remaining difference is significant.
 
 ## 2. Select Scan Roots
 
@@ -104,6 +114,13 @@ timeout 30s du -xh --max-depth=1 "$HOME/.local/share" 2>/dev/null | sort -h
 ```
 
 Distinguish physical allocation from logical/apparent size, especially for sparse files, hardlinked Nix store data, copy-on-write storage, and container layers. Do not sum overlapping Nix closure sizes as reclaim estimates.
+
+For a sudden loss of free space, compare like-for-like snapshot subtrees. Use
+the previous cleanup's finish time as the cutoff for supplemental creation
+times (`stat %W`), allocated blocks, and Nix DB registration times. Creation
+times measure surviving new inodes, including rewritten backup copies.
+Compare backup totals across snapshots or compare dated generations before
+counting those rewrites as net growth.
 
 ## 5. Attribute Nix Store Usage
 

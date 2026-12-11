@@ -36,6 +36,14 @@ Use these as hypotheses, not substitutes for a current snapshot.
 
 ## Host `ryzen-shine` (1.8T single ext4 root; `/nix/store` is a same-device bind mount)
 
+- After the Dec 9, 2026 cleanup restored 241 GiB free, a single new `~/projects/dominion-arena/target` used 60.7 GiB within seven hours (30.9 GiB in debug dependencies, 27.3 GiB incremental). Fresh Railbird Vision and RMK targets used another 28 GiB. The centralized Cargo cache was much smaller. Check project-local targets and `~/.t3/worktrees` even when `CARGO_BUILD_BUILD_DIR` is set. The installed cargo-sweep timer omits the latter and allows a two-day age window.
+- Large overlooked allocations in the same audit: 19.5 GiB of abandoned Nix sandboxes in `/nix/var/nix/builds`, 30.8 GiB in `/tmp/marquee-vm-build/builder.qcow2`, and 36.4 GiB in two unattached anonymous Docker registry volumes. All predated the Dec 9 cleanup. Check exact Docker volume contents and provenance before proposing volume removal. The VM directory also held a separate image export and a Git checkout.
+- The Dec 10 store snapshot held 442.5 GiB physically. Following only runtime
+  references from the current and booted systems gave 124.8 GiB logical.
+  Simulating GC from all live roots and counting the physical blocks of
+  snapshot inodes whose links would all be released gave 32 GiB reclaimable
+  under the installed policy and 193 GiB if `keep-outputs` alone were disabled.
+  The second figure includes the first. This is a point-in-time estimate.
 - 2026-11-03: 82% used, 340G free. The store held 637 GiB logical (7.6 GiB dead). Outside the store, about 724 GiB was hardlink-aware, with `~/projects` at 266 GiB.
 - 2026-11-03: store attribution: DB graph traversal over refs + deriver + `DerivationOutputs`, because `keep-outputs`/`keep-derivations` are on. 75 system generations, all from the prior 13 days, held 164 GiB that no other root retained. No system-level `nix-gc` timer exists; the `nix.gc` in `home-manager.nix` is a Home Manager user unit. 29 `/tmp` out-links held 60 GiB unique, mostly Android SDK/emulator links (`/tmp/{mova-wear-render/wear-sdk,paseo-mouse/sdk,eva-locked-emu/sdk,paseo-locked-android/sdk}`) and nixos-family ISOs. A stale standalone `~/.local/state/nix/profiles/home-manager-3-link` (2026-06-11, predating the NixOS-module HM) held 30 GiB unique. One `.t3/worktrees/railbird-mobile/t3code-b8ea217a/.direnv`, 105 days old, held 21-24 GiB.
 - 2026-11-03: many worktree `.git` files and the `t3code-assembly` submodule's `objects/info/alternates` point at `/home/imalison/Projects/...` (capital P), which no longer exists. `git status` inside those worktrees fails, so they look orphaned, but most are still registered under the lowercase path. Check them with `git --git-dir=<lowercase gitdir> --work-tree=<dir>`, not plain `git -C`. `git worktree prune` from the main repo may drop their registrations.
