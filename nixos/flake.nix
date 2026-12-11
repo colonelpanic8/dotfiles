@@ -93,11 +93,7 @@
 
     agenix = {
       url = "github:ryantm/agenix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-        systems.follows = "systems";
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     google-messages-bridge = {
@@ -361,7 +357,6 @@
       url = "github:xmonad/xmonad";
       inputs = {
         nixpkgs.follows = "nixpkgs";
-        unstable.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
         git-ignore-nix.follows = "git-ignore-nix";
       };
