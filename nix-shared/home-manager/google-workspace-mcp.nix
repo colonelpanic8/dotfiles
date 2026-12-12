@@ -17,12 +17,13 @@
     if cfg.hostServer
     then ''
       set -eu
-      bearer="$XDG_RUNTIME_DIR/google-workspace-mcp/bearer"
+      runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(${lib.getExe' pkgs.coreutils "id"} -u)}"
+      bearer="$runtime_dir/google-workspace-mcp/bearer"
       if [ ! -s "$bearer" ]; then
         echo "Google Workspace MCP service is unavailable on ${host}" >&2
         exit 1
       fi
-      API_ACCESS_TOKEN="$(cat "$bearer")"
+      API_ACCESS_TOKEN="$(< "$bearer")"
       export API_ACCESS_TOKEN
       exec ${proxy} --transport streamablehttp ${endpoint}
     ''
@@ -56,7 +57,8 @@
   saveGrant = pkgs.writeShellScriptBin "google-workspace-mcp-save-grant" ''
     set -eu
     umask 077
-    grant="$XDG_RUNTIME_DIR/google-workspace-mcp/credentials/${credentialName}"
+    runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(${lib.getExe' pkgs.coreutils "id"} -u)}"
+    grant="$runtime_dir/google-workspace-mcp/credentials/${credentialName}"
     ${lib.getExe pkgs.jq} -e '.refresh_token | type == "string" and length > 0' "$grant" >/dev/null
     mkdir -p ${lib.escapeShellArg (builtins.dirOf encryptedGrant)}
     temp=$(mktemp ${lib.escapeShellArg "${encryptedGrant}.XXXXXX"})
