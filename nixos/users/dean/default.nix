@@ -13,7 +13,10 @@ in {
     users.users.dean =
       groups.userDefaults
       // {
-        extraGroups = groups.guestGroupsWithWheel;
+        extraGroups =
+          if config.myModules.primaryUser == "dean"
+          then groups.guestGroupsWithWheel
+          else groups.guestGroups;
         name = "dean";
         openssh.authorizedKeys.keys = keys.userKeys.dean;
       };
