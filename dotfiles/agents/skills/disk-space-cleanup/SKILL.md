@@ -258,6 +258,21 @@ Machine-specific heavy hitters seen in practice:
   Run commands as imalison with
   `ssh kat@mac-demarco-mini 'sudo -n -u imalison -i bash -s' <<'EOF'`,
   because nested `bash -lc '...'` quoting breaks.
+- 2026-12-11 `mac-demarco-mini` (8.2G free -> 22G, then ~27G mid-build). A
+  nix-darwin 26.11 -> 27.05 bump needed ~16 GiB unpacked plus ~1,000 local
+  builds, and the first attempt hit 0 bytes free. `min-free` is 10G and
+  `max-free` 20G, and imalison isn't a trusted user, so `--option min-free 0`
+  is ignored. Auto-GC ran mid-build. Get ~25G free before a nixpkgs-major
+  switch. Wins, in order: stale `nix-darwin/result` link, `--delete-generations
+  +3` then `+1`, and `nix-store --gc` (8.1 + 1.6 GiB). Then `pnpm_11 store
+  prune` (`~/Library/pnpm/store`, 3.56 GB), `~/Library/Caches/CocoaPods`
+  (1.4G), and 2-day-idle Xcode DerivedData. Also removed: `iOS DeviceSupport`
+  (4.5G), idle `~/.cargo/build` shards (2.7G), and `~/.cache/nix` (1G). The
+  biggest late win was idle DerivedData inside
+  `~/dev/t3code-assembly/.worktrees/ios-railbird/ios-release/` (5.5G) and
+  `~/projects/railbird-mobile/ios/build` (3.9G). Keep the `.ipa`, `.xcarchive`
+  and provenance files next to that DerivedData. After a failed build, free
+  non-Nix space rather than running GC, which deletes the paths already fetched.
 - 2026-12-06 `mac-demarco-mini` (118 MiB free -> 18 GiB; **+18G**). An iOS
   `xcodebuild` died on ENOSPC and Claude Code Bash calls briefly failed too.
   `nix-store --gc --print-dead` was 0. Fast relief came from removing a 5-day-idle
