@@ -2,15 +2,15 @@
   "antigravity-acp": {
     "sources": {
       "aarch64-linux": {
-        "hash": "sha256-5yngXvVO8HY+SJAAMkZrR/p8mTnN4lf5O6SUEKtXess=",
-        "url": "https://dl.google.com/agy-extensions/releases/linux/agy-acp-server-1.5.2-linux-arm64.zip"
+        "hash": "sha256-uWabcndeD+YErnE4mytP00v0oNyO1O2ueAY0mmd6aiA=",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.29-4984632496750592/linux-arm/cli_linux_arm64.tar.gz"
       },
       "x86_64-linux": {
-        "hash": "sha256-md2GEkUIBQEWGde4RHzjdMKJ4AVJ2FV/NnkOHdYlaFI=",
-        "url": "https://dl.google.com/agy-extensions/releases/linux/agy-acp-server-1.5.2-linux-x86_64.zip"
+        "hash": "sha256-YXq1O+jHetbElsqdPRCPVpYSuCeF1jnGnEWwB1smNVU=",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.29-4984632496750592/linux-x64/cli_linux_x64.tar.gz"
       }
     },
-    "version": "1.5.2"
+    "version": "1.5.29"
   },
   "antigravity-cli": {
     "sources": {

@@ -79,7 +79,7 @@
     # Pin the assembled integration by revision; its flake owns packaging,
     # desktop integration, and the persistent server module.
     t3code = {
-      url = "github:colonelpanic8/t3code/b439ffa33bbc05dac942535486fea3f90cce0dcc";
+      url = "github:colonelpanic8/t3code/da12e7c7795c52ff729dd4f910f576210fa9bfa8";
       # No nixpkgs.follows: its pnpmDeps hash depends on the fetchPnpmDeps
       # version, so build against the nixpkgs its own flake.lock pins.
       inputs = {
@@ -211,6 +211,12 @@
             '';
           };
           git-sync-rs = git-sync-rs.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+            # libgit2-sys 0.16 needs libgit2 1.7, older than nixpkgs' libgit2.
+            preBuild =
+              (old.preBuild or "")
+              + ''
+                export LIBGIT2_NO_VENDOR=0
+              '';
             checkFlags =
               (old.checkFlags or [])
               ++ [

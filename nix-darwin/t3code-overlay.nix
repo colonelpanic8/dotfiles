@@ -1,5 +1,8 @@
 _: prev: let
-  unwrapped = prev.t3code.unwrapped.overrideAttrs (old: {
+  unwrapped = prev.t3code.unwrapped.overrideAttrs (old: prev.lib.optionalAttrs (prev.lib.hasInfix "assembly.da12e7c7" old.version) {
+    # The assembly's aarch64-darwin pnpm hash is stale for this pin.
+    pnpmDeps = old.pnpmDeps.overrideAttrs {outputHash = "sha256-wKYfDwSX/gl2h6Uwo0ttofWUqS2wJ6JS5uSbvukGRKg=";};
+  } // {
     # The two application IDs collide on case-insensitive APFS volumes.
     installPhase =
       builtins.replaceStrings
