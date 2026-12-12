@@ -6,14 +6,19 @@ build:
     {{ darwin-rebuild }} build --flake .#{{ hostname }}
 
 # Build as the invoking user, since root's Nix refuses a checkout it does not
-# own, then do what `darwin-rebuild switch` does after building. Activate
-# inside the primary user's launchd session so user agents load even when
-# switching over SSH.
+# own, then do what `darwin-rebuild switch` does after building. Run activation
+# in a transient system launchd job (entering the primary user's session for
+# user agents) so restarting the caller's own daemon (e.g. t3code, paseo, or
+# dotfiles-auto-upgrade) cannot terminate activation mid-flight.
 switch:
     system="$(nix build --no-link --print-out-paths .#darwinConfigurations.{{ hostname }}.system)" && \
     primary_user="$(nix eval --raw .#darwinConfigurations.{{ hostname }}.config.system.primaryUser)" && \
     sudo "$(command -v nix-env)" -p /nix/var/nix/profiles/system --set "$system" && \
-    sudo launchctl asuser "$(id -u "$primary_user")" env HOME=/var/root "$system/activate"
+    sudo /bin/bash "{{ justfile_directory() }}/activate-detached.sh" "$system" "$(id -u "$primary_user")"
+
+# Show the latest detached activation log, which outlives the caller that started it.
+switch-log lines="80":
+    tail -n {{ lines }} /var/log/darwin-switch-activate.log
 
 update:
     nix flake update

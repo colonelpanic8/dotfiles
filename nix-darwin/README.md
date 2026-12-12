@@ -11,6 +11,12 @@ cd /Users/Shared/dotfiles/nix-darwin
 just switch
 ```
 
+`just switch` runs activation inside a transient system launchd job
+(`org.nixos.darwin-switch-activate`) via [`activate-detached.sh`](activate-detached.sh),
+so restarting `org.nixos.t3code`, `org.nixos.paseo`, or
+`org.nixos.dotfiles-auto-upgrade` cannot terminate activation mid-flight. Use
+`just switch-log` to inspect `/var/log/darwin-switch-activate.log` afterwards.
+
 If macOS asks for the **Nix Store** password after restarting even though
 Determinate mounts `/nix` automatically, repair the system Keychain lookup:
 
