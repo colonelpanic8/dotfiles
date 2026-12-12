@@ -100,6 +100,14 @@ in {
     agents = {
       enable = true;
       user = "imalison";
+      # Experiment: the playbook without d56e625 (play-order, sudden-death and
+      # landscape rules), supplements kept. Remove to return to the pinned one.
+      playbook = pkgs.fetchFromGitHub {
+        owner = "colonelpanic8";
+        repo = "dominion-playbook";
+        rev = "fb207457ad0a788de282be84e248cb6ac0dacd57";
+        hash = "sha256-zRZccNJsZeMJtSwRj0x/awqctaFOa+yPvcl397gMuaU=";
+      };
       # TGG Search reads the game it plays from the server's snapshot.
       readGames = true;
       settings.clock_aware = {
