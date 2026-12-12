@@ -9,6 +9,7 @@
   cfg = config.myModules.desktop;
   isFull = cfg.profile == "full";
   rynkbenchPackage = inputs.rynkbench.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  ghosttyVisorPackage = inputs.ghostty-visor.packages.${pkgs.stdenv.hostPlatform.system}.default;
   # Desktop shell for the same UI, with a native hidapi transport instead of
   # WebHID (which WebKitGTK lacks). Ships its own launcher entry, so unlike
   # the served build below it needs no browser.
@@ -418,6 +419,7 @@
         papirus-icon-theme
         keyd
         ghostty
+        ghosttyVisorPackage
         file-roller
         libnotify
         crosspaste

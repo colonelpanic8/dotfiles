@@ -168,6 +168,15 @@
       };
     };
 
+    ghostty-visor = {
+      url = "github:colonelpanic8/ghostty-visor";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-utils.follows = "flake-utils";
+        fenix.follows = "fenix";
+      };
+    };
+
     # Its own nixpkgs and fenix: the web client builds with the dioxus-cli and
     # wasm-bindgen its lock pins.
     dominion-arena.url = "github:colonelpanic8/dominion-arena";

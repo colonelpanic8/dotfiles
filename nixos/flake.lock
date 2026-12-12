@@ -1089,6 +1089,50 @@
         "type": "github"
       }
     },
+    "ghostty-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796587625,
+        "narHash": "sha256-6PjkqW1fSpPLKHhohlmoQmABjz5oZ7vAivzxZHf25Jw=",
+        "owner": "bvolpato",
+        "repo": "ghostty",
+        "rev": "600b904c8e29d6df0f7a4f1d2263166b2f6fb8a5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bvolpato",
+        "repo": "ghostty",
+        "rev": "600b904c8e29d6df0f7a4f1d2263166b2f6fb8a5",
+        "type": "github"
+      }
+    },
+    "ghostty-visor": {
+      "inputs": {
+        "fenix": [
+          "fenix"
+        ],
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "ghostty-src": "ghostty-src",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797055183,
+        "narHash": "sha256-axLXbTMfXAQO9MBfTUNgcQXrAy9YnCt4LpZezF02em4=",
+        "owner": "colonelpanic8",
+        "repo": "ghostty-visor",
+        "rev": "41ca571d515f045bfc2ef43d5d5d4d43efb8aa42",
+        "type": "github"
+      },
+      "original": {
+        "owner": "colonelpanic8",
+        "repo": "ghostty-visor",
+        "type": "github"
+      }
+    },
     "git-blame-rank": {
       "inputs": {
         "fenix": [
@@ -3257,6 +3301,7 @@
         "eva": "eva",
         "fenix": "fenix_2",
         "flake-utils": "flake-utils_5",
+        "ghostty-visor": "ghostty-visor",
         "git-blame-rank": "git-blame-rank",
         "git-ignore-nix": "git-ignore-nix",
         "git-sync-rs": "git-sync-rs",

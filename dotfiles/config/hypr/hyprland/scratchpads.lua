@@ -84,7 +84,7 @@ function M.setup(ctx)
       exclude_classes = { "getpaseo-desktop" },
     },
     dropdown = {
-      command = "ghostty --config-file=\"$HOME/.config/ghostty/dropdown\"",
+      command = "ghostty-visor --app-id com.mitchellh.ghostty.dropdown",
       class = "com.mitchellh.ghostty.dropdown",
       dropdown = true,
       allow_tiling = false,
