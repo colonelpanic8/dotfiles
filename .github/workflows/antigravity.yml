@@ -37,7 +37,7 @@ jobs:
                 config.allowUnfree = true;
                 overlays = [(import ./nix-shared/antigravity/overlay.nix)];
               };
-            in with pkgs; [antigravity-cli antigravity-acp antigravity-hub antigravity-ide]
+            in with pkgs; [antigravity-cli antigravity-hub antigravity-ide]
           '
 
           git add -- "$pins"

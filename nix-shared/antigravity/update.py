@@ -14,7 +14,6 @@ HUB_MANIFEST = "https://antigravity-hub-auto-updater-974169037036.us-central1.ru
 IDE_FEED = (
     "https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/api/update"
 )
-ACP_REGISTRY = "https://raw.githubusercontent.com/agentclientprotocol/registry/main/antigravity-acp/agent.json"
 LINUX_PLATFORMS = {"x86_64-linux": "linux-x64", "aarch64-linux": "linux-arm"}
 
 
@@ -40,22 +39,6 @@ def cli_release():
         asset = manifest["platforms"][platform]
         sources[system] = {"url": asset["url"], "hash": sri("sha512", asset["sha512"])}
     return {"version": version, "sources": sources}
-
-
-def acp_release():
-    manifest = json.loads(fetch(ACP_REGISTRY))
-    binary = manifest["distribution"]["binary"]
-    sources = {}
-    for system, platform in {
-        "x86_64-linux": "linux-x86_64",
-        "aarch64-linux": "linux-aarch64",
-    }.items():
-        asset = binary[platform]
-        sources[system] = {
-            "url": asset["archive"],
-            "hash": sri("sha256", asset["sha256"]),
-        }
-    return {"version": manifest["version"], "sources": sources}
 
 
 def hub_release(previous_sources):
@@ -107,7 +90,6 @@ def main():
     previous = json.loads(PINS.read_text()) if PINS.exists() else {}
     releases = {
         "antigravity-cli": cli_release(),
-        "antigravity-acp": acp_release(),
         "antigravity-ide": ide_release(),
         "antigravity-hub": hub_release(
             previous.get("antigravity-hub", {}).get("sources", {})
