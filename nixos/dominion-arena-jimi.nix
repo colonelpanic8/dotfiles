@@ -101,12 +101,13 @@ in {
       enable = true;
       user = "imalison";
       # Experiment: the playbook without d56e625 (play-order, sudden-death and
-      # landscape rules), supplements kept. Remove to return to the pinned one.
+      # landscape rules), supplements and the junk-split edits kept. Remove to
+      # return to the pinned one.
       playbook = pkgs.fetchFromGitHub {
         owner = "colonelpanic8";
         repo = "dominion-playbook";
-        rev = "fb207457ad0a788de282be84e248cb6ac0dacd57";
-        hash = "sha256-zRZccNJsZeMJtSwRj0x/awqctaFOa+yPvcl397gMuaU=";
+        rev = "390ca0bd87c7bb2312d3255fc9d234b623542890";
+        hash = "sha256-81Z5DEWykTpdOFNP5FzLiCLfQ2NYTMw8lDOho2vdCa0=";
       };
       # TGG Search reads the game it plays from the server's snapshot.
       readGames = true;
@@ -148,6 +149,7 @@ in {
             name = "Neon High";
             program = "antigravity";
             model = "gemini-4-neon-high";
+            playbook_supplements = ["neon"];
           }
           # The Dominion app's network, run in its own ARM code under qemu.
           {
