@@ -1,12 +1,10 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }: let
   backendPort = 8221;
   httpsPort = 8222;
-  bitwardenCli = pkgs.callPackage ./packages/bitwarden-cli-vaultwarden {};
   # Passkey login and PRF vault unlock (dani-garcia/vaultwarden#7784, based on 1.37.5).
   vaultwardenPasskeys = pkgs.vaultwarden.overrideAttrs (finalAttrs: _: {
     version = "1.37.5-pr7784";
@@ -24,15 +22,7 @@
       export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
     '';
   });
-  syncCommand = pkgs.writeShellApplication {
-    name = "vaultwarden-pass-sync";
-    runtimeInputs = [pkgs.pass pkgs.gnupg pkgs.git pkgs.coreutils];
-    text = ''
-      exec ${pkgs.python3}/bin/python3 ${../dotfiles/lib/bin/vaultwarden-pass-sync.py} --bw-command ${lib.getExe bitwardenCli} "$@"
-    '';
-  };
 in {
-  system.build.vaultwarden-pass-sync = syncCommand;
   assertions = [
     {
       assertion = config.networking.hostName == "jimi-hendnix";
@@ -70,33 +60,6 @@ in {
       ExecStart = "${pkgs.util-linux}/bin/flock /run/tailscale-serve.lock ${config.services.tailscale.package}/bin/tailscale serve --bg --https=${toString httpsPort} --set-path=/ http://127.0.0.1:${toString backendPort}";
       Restart = "on-failure";
       RestartSec = "5s";
-    };
-  };
-
-  home-manager.users.imalison = {
-    home.packages = [syncCommand];
-    systemd.user.services.vaultwarden-pass-sync = {
-      Unit = {
-        Description = "Mirror the personal Vaultwarden vault into pass";
-        After = ["agenix.service" "import-gpg-key.service"];
-      };
-      Service = {
-        Type = "oneshot";
-        Environment = [
-          "PASS_SYNC_GPG_PASSPHRASE_FILE=${builtins.replaceStrings ["$XDG_RUNTIME_DIR" "\${XDG_RUNTIME_DIR}"] ["%t" "%t"] config.home-manager.users.imalison.age.secrets.gpg-passphrase.path}"
-        ];
-        ExecStart = "${lib.getExe syncCommand} --apply";
-        TimeoutStartSec = "20min";
-        UMask = "0077";
-      };
-    };
-    systemd.user.timers.vaultwarden-pass-sync = {
-      Unit.Description = "Refresh pass from Vaultwarden every 15 minutes";
-      Timer = {
-        OnBootSec = "5min";
-        OnUnitInactiveSec = "15min";
-      };
-      Install.WantedBy = ["timers.target"];
     };
   };
 }
