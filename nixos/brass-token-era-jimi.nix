@@ -3,10 +3,14 @@
   pkgs,
   ...
 }: let
-  brassFlake = builtins.getFlake "git+file:///home/imalison/projects/brass-token-era";
+  brassFlake = builtins.getFlake "git+file:///home/imalison/projects/brass-token-era?rev=f62a6a3c495436f83a4ec6e52878ece36a4419cf";
   backendPort = 47318;
   httpsPort = 8446;
   tailnetHost = "jimi-hendnix.taileb3aad.ts.net";
+  domain = "brass-token-era.duckdns.org";
+  lanAddress = "192.168.0.214";
+  # Where rocket-sense-jimi.nix's SNI map sends this name.
+  tlsPort = 45446;
   antigravityAuthDir = "/home/imalison/.local/state/dominion/antigravity-auth";
 in {
   imports = [brassFlake.nixosModules.default];
@@ -22,8 +26,12 @@ in {
     enable = true;
     settings = {
       listen = "127.0.0.1:${toString backendPort}";
-      mcp_hosts = [tailnetHost "100.114.206.79"];
-      registration = "open";
+      mcp_hosts = [domain tailnetHost "100.114.206.79"];
+      # Admins make invite codes; hosted agents run on Ivan's subscriptions.
+      registration = "invite_only";
+      admins = ["colonelpanic8"];
+      # nginx and tailscale serve are the only clients.
+      trust_proxy = true;
     };
     agents = {
       enable = true;
@@ -84,6 +92,35 @@ in {
       ExecStart = "${pkgs.util-linux}/bin/flock /run/tailscale-serve.lock ${config.services.tailscale.package}/bin/tailscale serve --bg --https=${toString httpsPort} --set-path=/ http://127.0.0.1:${toString backendPort}";
       Restart = "on-failure";
       RestartSec = "5s";
+    };
+  };
+
+  services.nginx.virtualHosts.${domain} = {
+    enableACME = true;
+    forceSSL = true;
+    listen = [
+      {
+        addr = lanAddress;
+        port = 80;
+      }
+      {
+        addr = "127.0.0.1";
+        port = tlsPort;
+        ssl = true;
+        extraParameters = ["proxy_protocol"];
+      }
+    ];
+    extraConfig = ''
+      set_real_ip_from 127.0.0.1;
+      real_ip_header proxy_protocol;
+    '';
+    locations."/" = {
+      proxyPass = "http://127.0.0.1:${toString backendPort}";
+      # Event streams and MCP sessions stay open and are sent as they come.
+      extraConfig = ''
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+      '';
     };
   };
 }

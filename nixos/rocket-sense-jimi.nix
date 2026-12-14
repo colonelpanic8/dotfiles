@@ -152,7 +152,7 @@ in {
     script = ''
       token="$(cat "$CREDENTIALS_DIRECTORY/token")"
       resp="$(${pkgs.curl}/bin/curl -fsS --retry 3 --max-time 30 \
-        "https://www.duckdns.org/update?domains=rocket-sense,dominion-arena,org-agenda-api&token=$token&ip=")"
+        "https://www.duckdns.org/update?domains=rocket-sense,dominion-arena,org-agenda-api,brass-token-era&token=$token&ip=")"
       echo "DuckDNS response: $resp"
       [ "$resp" = "OK" ] || { echo "DuckDNS update failed"; exit 1; }
     '';
@@ -182,6 +182,8 @@ in {
         rocket-sense.duckdns.org 127.0.0.1:${toString tlsPort};
         # dominion-arena-jimi.nix
         dominion-arena.duckdns.org 127.0.0.1:45445;
+        # brass-token-era-jimi.nix
+        brass-token-era.duckdns.org 127.0.0.1:45446;
         default 127.0.0.1:45444;
       }
       server {
