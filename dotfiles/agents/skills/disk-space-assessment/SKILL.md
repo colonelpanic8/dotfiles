@@ -47,10 +47,20 @@ Keep timestamped files intact for iterative analysis. Report their absolute path
 df -h /
 df -h /home
 df -h /nix
+df -B1 /
 findmnt -rn -o TARGET,FSTYPE,SOURCE,OPTIONS
 ```
 
 Record used/free space and whether `/home`, `/nix`, or other large paths are separate mounts. Note active builds or services that may cause measurements to move during the assessment.
+
+Reconcile `df` used bytes against hardlink-aware allocations from the scans. A
+mount whose source is the root device with a bracketed subdirectory, such as
+`/dev/nvme0n1p4[/nix/store]`, uses the same physical capacity. Scan that subtree
+separately when the root snapshot excludes it, then include it once in the
+accounting. On ext4, compare filesystem size minus used and available bytes
+with `tune2fs -l` on the verified device. Report the reserve separately from
+allocated data. Check deleted-but-open files and data hidden under mountpoints
+when the remaining difference is significant.
 
 ## 2. Select Scan Roots
 
@@ -105,6 +115,13 @@ timeout 30s du -xh --max-depth=1 "$HOME/.local/share" 2>/dev/null | sort -h
 
 Distinguish physical allocation from logical/apparent size, especially for sparse files, hardlinked Nix store data, copy-on-write storage, and container layers. Do not sum overlapping Nix closure sizes as reclaim estimates.
 
+For a sudden loss of free space, compare like-for-like snapshot subtrees. Use
+the previous cleanup's finish time as the cutoff for supplemental creation
+times (`stat %W`), allocated blocks, and Nix DB registration times. Creation
+times measure surviving new inodes, including rewritten backup copies.
+Compare backup totals across snapshots or compare dated generations before
+counting those rewrites as net growth.
+
 ## 5. Attribute Nix Store Usage
 
 When `/nix/store` is large, first quantify whether garbage collection can help:
@@ -125,7 +142,7 @@ python /srv/dotfiles/dotfiles/agents/skills/disk-space-assessment/scripts/direnv
 
 This separates collectively direnv-only paths from paths retained by non-direnv roots and estimates each project's marginal uniquely retained footprint. Read `references/direnv-gc-roots.md` before interpreting or acting on the result.
 
-When `safe_ncdu top` refuses a large snapshot, stream it with `scripts/ncdu_dir_sizes.py` (usage in its docstring) to get a hardlink-aware `<bytes>\t<path>` table, then slice it with `awk`/`sort`. Raw ncdu `dsize` sums count every hardlink, which inflated pnpm trees by about 2x in a 2026-11-03 check.
+When `safe_ncdu top` refuses a large snapshot, stream it with `scripts/ncdu_dir_sizes.py` (usage in its docstring) to get a hardlink-aware `<bytes>\t<path>` table, then slice it with `awk`/`sort`. To price Nix cleanup, run `scripts/nix_root_attribution.py`: it walks references, `deriver`, and `DerivationOutputs` from the DB (`keep-outputs`/`keep-derivations` are on), prints per-group unique bytes, and gives exact GC reclaim for dropping old system generations plus project roots older than 7/14/30 days. Raw ncdu `dsize` sums count every hardlink, which inflated pnpm trees by about 2x in a 2026-11-03 check.
 
 For very large `/nix/store` exports, use `safe_ncdu open` for read-only navigation and the Nix audit tools for noninteractive attribution. `safe_ncdu top` refuses snapshots over 128 MiB compressed by default because its jq parser may exhaust memory. Do not estimate physical store usage by summing raw ncdu JSON `dsize` fields; use `du -sx --block-size=1 /nix/store` when a hardlink-aware physical total is necessary.
 

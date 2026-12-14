@@ -2,6 +2,7 @@ let
   keys = import ../../nix-shared/keys.nix;
 in
   {
+    "dominion-online-astra-password.age".publicKeys = [keys.jimiHendnixHostKey];
     "rocket-sense.env.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
     "gpg-keys.age".publicKeys = keys.agenixKeys;
     "gpg-passphrase.age".publicKeys = keys.agenixKeys;
@@ -39,10 +40,12 @@ in
     "tailscale-authkey.alexanders-macbook-air.age".publicKeys = [keys.alexandersMacbookAirHostKey];
     "github-cli-token.msi-elliott.age".publicKeys = [keys.msiElliottHostKey];
     "tailscale-authkey.msi-elliott.age".publicKeys = [keys.msiElliottHostKey];
+    "imalison-password.marquee.age".publicKeys = keys.sshClientKeys ++ [keys.marqueeHostKey];
     "tailscale-authkey.kats-macbook-neo.age".publicKeys = [keys.katsMacbookNeoHostKey] ++ keys.katKeys;
     "t3code-managed-access-token.kats-macbook-neo.age".publicKeys = keys.sshClientKeys ++ keys.katKeys ++ [keys.katsMacbookNeoHostKey];
     "t3code-managed-access-token.alexanders-macbook-air.age".publicKeys = keys.sshClientKeys ++ keys.alexKeys ++ [keys.alexandersMacbookAirHostKey];
     "t3code-managed-access-token.msi-elliott.age".publicKeys = keys.sshClientKeys;
+    "t3code-managed-access-token.malisonlaptop.age".publicKeys = keys.sshClientKeys;
     "paseo-password-environment.age".publicKeys = keys.agenixKeys;
     "t3code-managed-access-token.age".publicKeys = keys.agenixKeys;
     "t3code-antigravity-token.age".publicKeys = keys.agenixKeys;

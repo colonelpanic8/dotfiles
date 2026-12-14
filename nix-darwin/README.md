@@ -11,6 +11,12 @@ cd /Users/Shared/dotfiles/nix-darwin
 just switch
 ```
 
+`just switch` runs activation inside a transient system launchd job
+(`org.nixos.darwin-switch-activate`) via [`activate-detached.sh`](activate-detached.sh),
+so restarting `org.nixos.t3code`, `org.nixos.paseo`, or
+`org.nixos.dotfiles-auto-upgrade` cannot terminate activation mid-flight. Use
+`just switch-log` to inspect `/var/log/darwin-switch-activate.log` afterwards.
+
 If macOS asks for the **Nix Store** password after restarting even though
 Determinate mounts `/nix` automatically, repair the system Keychain lookup:
 
@@ -172,9 +178,10 @@ The Neo's reusable enrollment token expires on January 17, 2027. Rotate the
 encrypted token before enrolling again after that date. An enrolled daemon
 keeps its device state across rebuilds and reboots.
 
-`org.nixos.dotfiles-auto-upgrade` pulls `origin/master` and runs `just switch`
-daily at 04:30 local time, or after the Mac wakes. It skips a checkout with local
-changes or another branch. Dependency versions follow the committed lockfile.
+`org.nixos.dotfiles-auto-upgrade` pulls `origin/master` and runs `just switch` on
+the Neo and Mini daily at 04:30 local time, or after the Mac wakes. It skips a
+checkout with local changes or another branch. Dependency versions follow the
+committed pins.
 Logs are in `~/Library/Logs/dotfiles-auto-upgrade{,.err}.log`.
 
 Check the system daemons with:

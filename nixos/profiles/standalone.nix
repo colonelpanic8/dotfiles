@@ -10,37 +10,20 @@
 in {
   imports = [
     ../options.nix
+    ../nix-core.nix
+    ../home-manager-base.nix
     ../environment.nix
     ../primary-user-home.nix
-    inputs.home-manager.nixosModules.home-manager
   ];
 
   # The workstation entrypoint imports personal accounts, services, and secrets.
   # Standalone systems reuse the shell module with a deliberately separate profile.
   dotfilesEnvironment.enableHostPythonCompletions = false;
   dotfiles-worktree = "/srv/dotfiles";
-  nix.settings.experimental-features = ["nix-command" "flakes"];
-  nix.settings.trusted-users = [user];
-  nix.registry.nixpkgs.flake = inputs.nixpkgs;
-  nix.nixPath = ["nixpkgs=${inputs.nixpkgs}"];
 
-  environment.systemPackages = with pkgs; [
-    btop
-    curl
-    direnv
-    fd
-    gh
-    git
-    jq
-    just
-    neovim
-    python3
-    ripgrep
-    tmux
-    tree
-    unzip
-    zellij
-  ];
+  environment.systemPackages =
+    (import ../../nix-shared/core-packages.nix {inherit pkgs;})
+    ++ [pkgs.python3];
   environment.variables = {
     DOTFILES_SYSTEM_FLAKE = "${worktree}#${config.networking.hostName}";
     EDITOR = lib.mkForce "nvim";
@@ -61,17 +44,13 @@ in {
   ];
 
   home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
     backupFileExtension = "before-dotfiles";
-    sharedModules = [../git-config.nix];
     users.${user} = {config, ...}: let
       link = config.lib.file.mkOutOfStoreSymlink;
     in {
       home.username = user;
       home.homeDirectory = "/home/${user}";
       home.stateVersion = "26.05";
-      programs.home-manager.enable = true;
       home.file = {
         ".tmux.conf".source = link "${worktree}/dotfiles/tmux.conf";
         ".inputrc".source = link "${worktree}/dotfiles/inputrc";

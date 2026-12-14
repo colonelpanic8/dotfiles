@@ -61,8 +61,19 @@ case "${1:-}" in
     shift
     run_window_picker "$@"
     ;;
+  lock)
+    # logind refuses to lock sessions without a seat, e.g. a headless
+    # Hyprland started by the user service manager.
+    if loginctl lock-session 2>/dev/null; then
+      exit 0
+    fi
+    if [[ "$shell_ui" == dms ]]; then
+      exec dms ipc call lock lock
+    fi
+    exit 1
+    ;;
   *)
-    echo "usage: hypr_shell_ui {launcher|run|control-center|settings|window}" >&2
+    echo "usage: hypr_shell_ui {launcher|run|control-center|settings|window|lock}" >&2
     exit 2
     ;;
 esac

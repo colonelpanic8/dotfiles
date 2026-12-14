@@ -104,17 +104,6 @@ in {
   myModules.claudeRemoteControl.enable = true;
   # Dean only lingered here to run a headless T3 Code server.
   users.users.dean.linger = false;
-  security.sudo.extraRules = [
-    {
-      users = ["dean"];
-      commands = [
-        {
-          command = "ALL";
-          options = ["NOPASSWD" "SETENV"];
-        }
-      ];
-    }
-  ];
   myModules.syncthing.enable = true;
   myModules.fonts.enable = true;
   myModules.plasma.enable = true;
@@ -138,7 +127,13 @@ in {
       RemainAfterExit = true;
       TimeoutStartSec = "60s";
       ExecStartPre = "${config.services.tailscale.package}/bin/tailscale wait --timeout=45s";
-      ExecStart = "${pkgs.util-linux}/bin/flock /run/tailscale-serve.lock ${config.services.tailscale.package}/bin/tailscale serve --bg --https=8443 --set-path=/ https+insecure://192.168.0.6";
+      ExecStart = pkgs.writeShellScript "glkvm-serve" ''
+        set -e
+        hosts="$(${pkgs.glibc.getent}/bin/getent ahostsv4 glkvm.local)"
+        read -r address _ <<< "$hosts"
+        exec ${pkgs.util-linux}/bin/flock /run/tailscale-serve.lock \
+          ${config.services.tailscale.package}/bin/tailscale serve --bg --https=8443 --set-path=/ "https+insecure://$address"
+      '';
       Restart = "on-failure";
       RestartSec = "5s";
     };

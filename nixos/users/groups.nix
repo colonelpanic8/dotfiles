@@ -1,4 +1,11 @@
 pkgs: rec {
+  minimalExtraGroups = [
+    "wheel"
+    "networkmanager"
+    "video"
+    "render"
+    "dialout"
+  ];
   extraGroups = [
     "adbusers"
     "audio"
@@ -11,6 +18,7 @@ pkgs: rec {
     "openrazer"
     "plugdev"
     "qemu-libvirtd"
+    "render"
     "syncthing"
     "systemd-journal"
     "uinput"

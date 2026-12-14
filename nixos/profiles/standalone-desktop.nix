@@ -141,10 +141,9 @@ in {
       bindAddress = "0.0.0.0";
       configFile = "/home/${user}/.config/hypr/hyprland.lua";
       # The regular dms.service belongs to the physical graphical session.
-      shellCommand = "${config.system.build.dms}/bin/dms run";
-      shellEnvironment = config.home-manager.users.${user}.systemd.user.services.dms.Service.Environment;
+      useDms = true;
     };
-    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [config.myModules.remote-hyprland.port 3773];
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [3773];
 
     # The shared portable developer toolset plus the regular desktop, office,
     # communications, creative, browser, and media applications.

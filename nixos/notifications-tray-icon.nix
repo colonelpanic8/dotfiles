@@ -10,7 +10,17 @@
   notificationsTrayIconPkgs = import pkgs.path {
     inherit system;
     config = pkgs.config or {};
-    overlays = [inputs.notifications-tray-icon.overlays.default];
+    overlays = [
+      inputs.notifications-tray-icon.overlays.default
+      (final: prev: {
+        haskellPackages = prev.haskellPackages.override (old: {
+          overrides = final.lib.composeExtensions (old.overrides or (_: _: {})) (_: hsuper: {
+            gogol = final.haskell.lib.compose.doJailbreak hsuper.gogol;
+            notifications-tray-icon = final.haskell.lib.compose.doJailbreak hsuper.notifications-tray-icon;
+          });
+        });
+      })
+    ];
   };
 in
   makeEnable config "myModules.notifications-tray-icon" config.myUsers.imalison.has.dotfiles {

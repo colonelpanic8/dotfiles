@@ -82,7 +82,6 @@ in {
       programs.dms-greeter = {
         enable = true;
         compositor.name = "hyprland";
-        quickshell.package = inputs.quickshell-tray.packages.${pkgs.stdenv.hostPlatform.system}.default;
         configHome = config.users.users.${config.myModules.primaryUser}.home;
       };
     })

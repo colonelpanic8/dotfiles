@@ -8,13 +8,6 @@
   wayvncShare = pkgs.writeShellScript "wayvnc-share" ''
     set -euo pipefail
 
-    state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/wayvnc"
-    rsa_key="$state_dir/rsa_key.pem"
-    if [ ! -s "$rsa_key" ]; then
-      mkdir -p "$state_dir"
-      ${pkgs.openssh}/bin/ssh-keygen -q -m pem -t rsa -N "" -f "$rsa_key"
-    fi
-
     # Log in with the account password. Tailscale already encrypts the link,
     # so relax_encryption only adds Apple DH for macOS Screen Sharing.
     config_file="$XDG_RUNTIME_DIR/wayvnc-share.conf"
@@ -22,16 +15,36 @@
     enable_auth=true
     enable_pam=true
     relax_encryption=true
-    rsa_private_key_file=$rsa_key
     EOF
 
     tailscale_ip="$(${config.services.tailscale.package}/bin/tailscale ip -4)"
     exec ${pkgs.wayvnc}/bin/wayvnc --config="$config_file" --log-level=info "$tailscale_ip" 5900
   '';
+  tankFs = device: {
+    inherit device;
+    fsType = "zfs";
+    options = ["nofail"];
+  };
   diskAlertsTopic = "jimi-disk-alerts-f010db69";
   smartdNtfy = pkgs.writeShellScript "smartd-ntfy" ''
     exec ${pkgs.curl}/bin/curl -fsS -H "Title: $SMARTD_SUBJECT" -H "Priority: high" -H "Tags: warning" \
       -d "$SMARTD_FULLMESSAGE" http://localhost:2586/${diskAlertsTopic}
+  '';
+  # Alerts once per escalation (low, then critical) and again after recovery.
+  rootSpaceAlert = pkgs.writeShellScript "root-space-alert" ''
+    set -euo pipefail
+    avail_gib=$(( $(${pkgs.coreutils}/bin/df --output=avail -B1 / | ${pkgs.coreutils}/bin/tail -1) / 1073741824 ))
+    level=0
+    if [ "$avail_gib" -lt 25 ]; then level=2; elif [ "$avail_gib" -lt 75 ]; then level=1; fi
+    state="$RUNTIME_DIRECTORY/level"
+    previous=$(cat "$state" 2>/dev/null || echo 0)
+    echo "$level" > "$state"
+    [ "$level" -gt "$previous" ] || exit 0
+    priority=high
+    [ "$level" -eq 2 ] && priority=urgent
+    ${pkgs.curl}/bin/curl -fsS -H "Title: jimi-hendnix / is low on space" -H "Priority: $priority" -H "Tags: warning" \
+      -d "$avail_gib GiB free on /. Writes start failing (truncated logs, transcripts, SQLite errors) when it fills." \
+      http://localhost:2586/${diskAlertsTopic}
   '';
   # OpenZFS master, pinned: releases lag new kernels by weeks. Bump rev, hash
   # and kernelMaxSupportedMajorMinor (Linux-Maximum in the source's META) together.
@@ -82,8 +95,11 @@ in {
   imports = [
     ../configuration.nix
     ../vaultwarden-jimi.nix
+    ../t3code-malisonlaptop-jimi.nix
     ../simlock-jimi.nix
     ../rocket-sense-jimi.nix
+    ../dominion-arena-jimi.nix
+    ../brass-token-era-jimi.nix
   ];
 
   myModules.tailscale.enrollment = "ivan";
@@ -100,15 +116,13 @@ in {
     dates = "daily";
     options = "--delete-older-than 7d";
   };
-  nix.settings.auto-optimise-store = true;
-  myModules.taffybar.aiUsageMode = "both";
-  # The standing coordinator lives on this always-on host; its instructions
-  # and notes are in ~/org/agents/coordinator. Add wakeEveryMinutes to have
-  # it brief itself on a schedule.
-  myModules.t3codeServer.settings.coordinators.chief-of-staff = {
-    name = "Chief of Staff";
-    workspaceRoot = "/home/imalison/org/agents/coordinator";
+  nix.settings = {
+    auto-optimise-store = true;
+    # GC mid-build instead of filling / (it hit 100% on 2026-11-11 and 2026-11-24).
+    min-free = 50 * 1024 * 1024 * 1024;
+    max-free = 150 * 1024 * 1024 * 1024;
   };
+  myModules.taffybar.aiUsageMode = "both";
   myModules.cache-server = {
     enable = true;
     port = 3090;
@@ -120,7 +134,7 @@ in {
   myModules.ntfy.enable = true;
   myModules.nvidia.enable = true;
   myModules.hyprland.ultrawideRefreshRate = 99.98;
-  environment.systemPackages = [pkgs.wayvnc];
+  environment.systemPackages = [pkgs.telegram-desktop pkgs.wayvnc];
   security.pam.services.wayvnc = {};
 
   # Share the active Hyprland desktop only on this host's Tailscale address.
@@ -144,6 +158,24 @@ in {
 
   networking.hostName = "jimi-hendnix";
   myUsers.imalison.level = "full";
+
+  # Let Wine threads launched by imalison's user manager or login sessions raise priority.
+  systemd.packages = [
+    (pkgs.writeTextDir "lib/systemd/system/user@1000.service.d/50-nice.conf" ''
+      [Service]
+      LimitNICE=-10
+    '')
+  ];
+  security.pam.loginLimits = [
+    {
+      domain = "imalison";
+      type = "-";
+      item = "nice";
+      value = "-10";
+    }
+  ];
+
+  home-manager.users.imalison.myModules.googleWorkspaceMcp.hostServer = true;
   networking.networkmanager.wifi.powersave = false;
   myModules.hostIdentity = {
     emoticon = "🐩";
@@ -167,7 +199,8 @@ in {
   });
   boot.initrd.availableKernelModules = ["xhci_pci" "ahci" "nvme" "usbhid" "usb_storage" "sd_mod"];
   boot.initrd.kernelModules = [];
-  boot.kernelModules = ["kvm-intel"];
+  # ntsync: Wine 11 handles NT sync objects in the kernel instead of wineserver.
+  boot.kernelModules = ["kvm-intel" "ntsync"];
   boot.extraModulePackages = [];
   boot.loader.systemd-boot.enable = true;
 
@@ -208,11 +241,63 @@ in {
     defaults.monitored = "-a -n standby -s (S/../.././02|L/../../6/03) -m <nomailer> -M exec ${smartdNtfy}";
   };
 
+  systemd.services.root-space-alert = {
+    description = "Alert via ntfy when / runs low on space";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = rootSpaceAlert;
+      DynamicUser = true;
+      RuntimeDirectory = "root-space-alert";
+      RuntimeDirectoryPreserve = true;
+    };
+  };
+  systemd.timers.root-space-alert = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "5min";
+    };
+  };
+
   fileSystems."/home/kat/Downloads" = {
     device = "tank/kat-downloads";
     fsType = "zfs";
     options = ["nofail"];
   };
+
+  # Regenerable build caches live on tank (sync=disabled) to spare the root SSD.
+  fileSystems."/home/imalison/.cargo/build" = {
+    device = "tank/cache/cargo-build";
+    fsType = "zfs";
+    options = ["nofail"];
+  };
+
+  fileSystems."/home/imalison/.gradle" = {
+    device = "tank/cache/gradle";
+    fsType = "zfs";
+    options = ["nofail"];
+  };
+
+  # Bulk home data moved off the root SSD. tank/cache is sync=disabled
+  # (regenerable); tank/data and tank/work keep default sync.
+  fileSystems."/home/imalison/.android" = tankFs "tank/cache/android";
+  fileSystems."/home/imalison/.rustup" = tankFs "tank/cache/rustup";
+  fileSystems."/home/imalison/.cache/railbird-vision" = tankFs "tank/cache/railbird-vision";
+  fileSystems."/home/imalison/.cache/shot_eval_ivan" = tankFs "tank/cache/shot-eval-ivan";
+  fileSystems."/home/imalison/.cache/victory-runtime" = tankFs "tank/cache/victory-runtime";
+  fileSystems."/home/imalison/.local/share/eva" = tankFs "tank/data/eva";
+  fileSystems."/home/imalison/.local/share/railbird-vision-eval" = tankFs "tank/data/railbird-vision-eval";
+  fileSystems."/home/imalison/.local/share/simlock" = tankFs "tank/data/simlock";
+  fileSystems."/home/imalison/.t3/worktrees/dominion-arena" = tankFs "tank/work/t3-worktrees-dominion-arena";
+  fileSystems."/home/imalison/.t3/worktrees/railbird" = tankFs "tank/work/t3-worktrees-railbird";
+  fileSystems."/home/imalison/.t3/worktrees/railbird-mobile" = tankFs "tank/work/t3-worktrees-railbird-mobile";
+  fileSystems."/home/imalison/.t3/worktrees/t3code-assembly" = tankFs "tank/work/t3-worktrees-t3code-assembly";
+  fileSystems."/home/imalison/Downloads" = tankFs "tank/data/downloads";
+  fileSystems."/home/imalison/projects/bitwarden-android" = tankFs "tank/work/projects-bitwarden-android";
+  fileSystems."/home/imalison/projects/dominion-arena" = tankFs "tank/work/projects-dominion-arena";
+  fileSystems."/home/imalison/projects/railbird-mobile" = tankFs "tank/work/projects-railbird-mobile";
+  fileSystems."/home/imalison/projects/t3code" = tankFs "tank/work/projects-t3code";
+  fileSystems."/home/imalison/projects/tgg-dominion" = tankFs "tank/work/projects-tgg-dominion";
 
   # Prefer the SN770 over the QLC Intel 660p.
   swapDevices = [
@@ -232,6 +317,16 @@ in {
     algorithm = "zstd";
     priority = 100;
   };
+  # A fault on compressed swap wants the one page, not eight read ahead.
+  boot.kernel.sysctl."vm.page-cluster" = 0;
+
+  # A leaking agent test once spilled past T3 Code's RAM cap into all 44G of
+  # swap and froze the machine without a single OOM kill. Cap the agents'
+  # swap so the kernel kills the leak, and let oomd kill the heaviest swap
+  # user if anything else fills swap.
+  systemd.user.slices.app-t3code-agents.sliceConfig.MemorySwapMax = "8G";
+  systemd.oomd.enableRootSlice = true;
+  systemd.slices."-".sliceConfig.ManagedOOMSwap = "kill";
 
   networking.useDHCP = lib.mkDefault true;
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

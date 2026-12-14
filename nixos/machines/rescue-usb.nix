@@ -46,9 +46,10 @@
 in {
   imports = [
     inputs.nixos-portable.nixosModules.portable
-    inputs.home-manager.nixosModules.home-manager
     inputs.agenix.nixosModules.default
     ../options.nix
+    ../home-manager-base.nix
+    ../users/imalison
     ../environment.nix
     ../display-manager.nix
     ../desktop.nix
@@ -72,7 +73,10 @@ in {
     enable = true;
     profile = "minimal";
   };
-  myModules.fonts.enable = false;
+  myModules.fonts = {
+    enable = true;
+    profile = "minimal";
+  };
   myModules.hyprland.portable = true;
   myModules.movaCapture.enable = false;
   myModules.taffybar.profile = "minimal";
@@ -120,35 +124,17 @@ in {
   };
 
   users.mutableUsers = false;
+  myUsers.imalison = {
+    enable = true;
+    level = "dotfiles";
+    profile = "minimal";
+  };
   users.users.${user} = {
-    createHome = true;
-    inherit home;
-    group = "users";
-    shell = pkgs.zsh;
     initialHashedPassword = lib.mkForce null;
     hashedPassword = "";
-    openssh.authorizedKeys.keys = keys.sshClientKeys;
   };
 
-  home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    backupFileExtension = "hm-backup";
-    extraSpecialArgs.nixos = {inherit config;};
-    users.${user} = {
-      imports = [../dotfiles-links.nix ../git-config.nix];
-      programs.git.settings.user = {
-        name = "Ivan Malison";
-        email = "IvanMalison@gmail.com";
-      };
-      home = {
-        username = user;
-        homeDirectory = home;
-        stateVersion = lib.trivial.release;
-      };
-      programs.home-manager.enable = true;
-    };
-  };
+  home-manager.users.${user}.home.stateVersion = lib.trivial.release;
 
   services.gnome.gnome-keyring.enable = true;
   services.displayManager.defaultSession = "hyprland-uwsm";
@@ -171,13 +157,6 @@ in {
       NODE_OPTIONS = "--max-old-space-size=4096";
     }))
     inputs.paseo.packages.${system}.desktop
-  ];
-
-  fonts.packages = with pkgs; [
-    dejavu_fonts
-    font-awesome
-    nerd-fonts.iosevka
-    nerd-fonts.symbols-only
   ];
 
   system.activationScripts.rescueUserHome = lib.stringAfter ["users"] ''

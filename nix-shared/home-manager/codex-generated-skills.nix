@@ -26,6 +26,19 @@
       command = "${lib.getExe' cfg.gmessagesPackage "gmessages"}"
       args = ["mcp"]
     ''}
+    ${lib.optionalString (cfg.googleWorkspaceMcpCommand != null) ''
+      [mcp_servers.google-workspace]
+      command = "${cfg.googleWorkspaceMcpCommand}"
+      startup_timeout_sec = 30
+    ''}
+    ${lib.optionalString (cfg.blenderMcpPackage != null) ''
+      [mcp_servers.blender]
+      command = "${lib.getExe cfg.blenderMcpPackage}"
+    ''}
+    ${lib.optionalString (cfg.scultaPackage != null) ''
+      [mcp_servers.sculta]
+      command = "${lib.getExe' cfg.scultaPackage "sculta-mcp"}"
+    ''}
   '';
 in {
   options.myModules.codexGeneratedSkills = {
@@ -71,6 +84,12 @@ in {
       description = "Codex-owned host-local config sections harvested from config.toml.";
     };
 
+    googleWorkspaceMcpCommand = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Command for the shared Google Workspace MCP server.";
+    };
+
     skillsDir = lib.mkOption {
       type = lib.types.str;
       default = "${cfg.codexHome}/skills";
@@ -99,6 +118,18 @@ in {
       type = lib.types.nullOr lib.types.package;
       default = null;
       description = "Google Messages bridge package whose read-only `gmessages mcp` is registered as a managed Codex MCP server.";
+    };
+
+    blenderMcpPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = "Blender Lab blender-mcp package to register as a managed Codex MCP server.";
+    };
+
+    scultaPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = "Sculta package whose `sculta-mcp` is registered as a managed Codex MCP server.";
     };
   };
 

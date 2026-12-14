@@ -1,0 +1,47 @@
+{
+  "antigravity-cli": {
+    "sources": {
+      "aarch64-darwin": {
+        "hash": "sha512-mhU68Q+CHucqFR1KXpOrbb/qdhvj439NSnkHo2Hsw7+kIGSjp+q6E3d28SdoXMc7nX3BQjc2Gd1ThpRA9neZtg==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-4699221182513152/darwin-arm/cli_mac_arm64.tar.gz"
+      },
+      "aarch64-linux": {
+        "hash": "sha512-LA1lnEcofuCIFTiouLLcrBu2FZeX/ub+hnuwPxoWYj76snjNIEiKwpORq7Zo9Q5rJqt50Maa4eYbT6i2DK0ceQ==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-4699221182513152/linux-arm/cli_linux_arm64.tar.gz"
+      },
+      "x86_64-linux": {
+        "hash": "sha512-KLGlEQMoX+6pP6mCtZBjavTHd/3cvcdcL6U1gie0DGx3ySVBwULLJF+vyGYUeqiE6uGSAgTBuElIQ0A5MIcPkg==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-4699221182513152/linux-x64/cli_linux_x64.tar.gz"
+      }
+    },
+    "version": "1.5.31"
+  },
+  "antigravity-hub": {
+    "buildId": "5902526466359296",
+    "sources": {
+      "aarch64-linux": {
+        "hash": "sha256-7WoJQaGTuSJ8QKm4lfM5PsCMRYiCYu0c1asGN322QFQ=",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.40.0-5902526466359296/linux-arm/Antigravity.tar.gz"
+      },
+      "x86_64-linux": {
+        "hash": "sha256-iCzApTnHA6fFaK99V5dctm5Jd98ZhDqQsAWIKf62hmo=",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.40.0-5902526466359296/linux-x64/Antigravity.tar.gz"
+      }
+    },
+    "version": "2.40.0"
+  },
+  "antigravity-ide": {
+    "sources": {
+      "aarch64-linux": {
+        "hash": "sha256-eFAubuF4o0ESbQg28Leh24wdvWFCirgP3uVvSKBgZqM=",
+        "url": "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-arm/Antigravity%20IDE.tar.gz"
+      },
+      "x86_64-linux": {
+        "hash": "sha256-+V1gNio0LnoZGGgltN3lfVAx650cggUZqWftL8gk0J0=",
+        "url": "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-x64/Antigravity%20IDE.tar.gz"
+      }
+    },
+    "version": "2.10.0",
+    "vscodeVersion": "1.107.0"
+  }
+}

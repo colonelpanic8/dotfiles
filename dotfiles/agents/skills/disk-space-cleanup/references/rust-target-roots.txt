@@ -6,6 +6,7 @@
 /home/imalison/Projects
 /home/imalison/org
 /home/imalison/.codex/worktrees
+/home/imalison/.t3/worktrees
 /srv/dotfiles
 /Users/kat
 /Volumes/Extreme SSD/Projects

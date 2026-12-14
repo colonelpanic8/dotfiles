@@ -1,57 +1,31 @@
 {pkgs}:
-with pkgs; [
-  alejandra
+(import ./core-packages.nix {inherit pkgs;})
+++ (with pkgs; [
   automake
   bento4
-  bind
   binutils
   bitwarden-cli
-  btop
-  cachix
   cmake
-  direnv
-  fastfetch
-  fd
   ffmpeg
-  file
-  gawk
   gcc
-  gh
-  git
   git-fame
   git-lfs
   gnumake
   home-manager
-  htop
   imagemagick
   ispell
-  jq
-  just
-  lsof
   magic-wormhole-rs
   markdownlint-cli2
-  ncdu
-  neovim
   nix-index
   nix-search-cli
   nodejs
-  pass
   playwright-cli
   potrace
   prettier
-  pstree
-  rclone
-  ripgrep
-  skim
   tea
-  tmux
   typescript
-  unzip
-  vim
   vtracer
-  wget
   xkcdpass
   yarn
   yubikey-manager
-  zellij
-]
+])

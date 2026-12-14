@@ -43,6 +43,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
       # Month grid task markers, needed by the calendar-task-markers topic.
       inputs.dank-qml-common.url = "github:colonelpanic8/dux-qml-common/month-grid-task-markers";
+      # The embedded Quickshell runtime with the tray patches (watcherAddress,
+      # contextMenu, icon fixes), assembled by ~/projects/dux-qt-base-assembly.
+      inputs.dux-qt-base.url = "github:colonelpanic8/dux-qt-base/assembled";
     };
 
     # Topic branch adding external providers and declarative external accounts.
@@ -76,6 +79,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nixos-hardware = {url = "github:colonelpanic8/nixos-hardware/my-master";};
 
     nixos-wsl = {
@@ -85,11 +93,7 @@
 
     agenix = {
       url = "github:ryantm/agenix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-        systems.follows = "systems";
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     google-messages-bridge = {
@@ -149,7 +153,9 @@
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
-        fenix.follows = "fenix";
+        # bluer 0.16 does not compile with stable rustc from 2026-11 on.
+        fenix.url = "github:nix-community/fenix/d17fa5c004217ac6e51da9a8c2d2b79b0ed37109";
+        fenix.inputs.nixpkgs.follows = "nixpkgs";
       };
     };
 
@@ -160,6 +166,23 @@
         flake-utils.follows = "flake-utils";
         fenix.follows = "fenix";
       };
+    };
+
+    ghostty-visor = {
+      url = "github:colonelpanic8/ghostty-visor";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-utils.follows = "flake-utils";
+        fenix.follows = "fenix";
+      };
+    };
+
+    # Its own nixpkgs and fenix: the web client builds with the dioxus-cli and
+    # wasm-bindgen its lock pins.
+    dominion-arena.url = "github:colonelpanic8/dominion-arena";
+    tgg-dominion = {
+      url = "github:colonelpanic8/tgg-dominion";
+      inputs.dominion-arena.follows = "dominion-arena";
     };
 
     org-agenda-api = {
@@ -285,7 +308,7 @@
     };
 
     hyprwinview = {
-      url = "github:colonelpanic8/hyprwinview/be162003076c0db109cc2894de421aebf18eb89c";
+      url = "github:colonelpanic8/hyprwinview/0ab2f34550520e1b140681370b527caa2cba446f";
       inputs.hyprland.follows = "hyprland";
     };
 
@@ -343,7 +366,6 @@
       url = "github:xmonad/xmonad";
       inputs = {
         nixpkgs.follows = "nixpkgs";
-        unstable.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
         git-ignore-nix.follows = "git-ignore-nix";
       };
@@ -445,9 +467,10 @@
     # Pin by REV, never by branch: generated assembly branches move on rebuild.
     # Each rebuild also pushes a dated tag, so older revs stay fetchable.
     t3code = {
-      url = "github:colonelpanic8/t3code/98be23dccd199c290aec0206b8eeaf3d08b800ef";
+      url = "github:colonelpanic8/t3code/cb366f5b62c4fed09f0a4ba15950f9bc67d754c0";
+      # No nixpkgs.follows: its pnpmDeps hash depends on the fetchPnpmDeps
+      # version, so build against the nixpkgs its own flake.lock pins.
       inputs = {
-        nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
       };
     };
@@ -539,18 +562,17 @@
     orgAgendaApiImageName = "org-agenda-api:colonelpanic-${orgAgendaApiRev}-${dotfilesRev}";
 
     machinesFilepath = ./machines;
-    machineFilenames = builtins.attrNames (builtins.readDir machinesFilepath);
+    machineFilenames = builtins.filter (nixpkgs.lib.hasSuffix ".nix") (builtins.attrNames (builtins.readDir machinesFilepath));
     machineNameFromFilename = filename: builtins.head (builtins.split "\\." filename);
     machineNames = map machineNameFromFilename machineFilenames;
+    machineModules = machine: [
+      machine
+      agenix.nixosModules.default
+      nixtheplanet.nixosModules.macos-ventura
+    ];
     mkConfigurationParams = filename: {
       name = machineNameFromFilename filename;
-      value = {
-        baseModules = [
-          (machinesFilepath + ("/" + filename))
-          agenix.nixosModules.default
-          nixtheplanet.nixosModules.macos-ventura
-        ];
-      };
+      value.baseModules = machineModules (machinesFilepath + ("/" + filename));
     };
     defaultConfigurationParams =
       builtins.listToAttrs (map mkConfigurationParams machineFilenames);
@@ -630,6 +652,10 @@
           )
           defaultConfigurationParams)
         // {
+          marquee = mkConfig {
+            system = "aarch64-linux";
+            baseModules = machineModules ./machines/appliances/marquee.nix;
+          };
           # Only the modules it imports itself, not the default machine set.
           rescue-usb = mkConfig {baseModules = [./machines/rescue-usb.nix];};
         };

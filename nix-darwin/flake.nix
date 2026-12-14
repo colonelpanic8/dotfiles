@@ -79,9 +79,10 @@
     # Pin the assembled integration by revision; its flake owns packaging,
     # desktop integration, and the persistent server module.
     t3code = {
-      url = "github:colonelpanic8/t3code/0f0408027fa9820e5b9df37f1d74743135339318";
+      url = "github:colonelpanic8/t3code/cb366f5b62c4fed09f0a4ba15950f9bc67d754c0";
+      # No nixpkgs.follows: its pnpmDeps hash depends on the fetchPnpmDeps
+      # version, so build against the nixpkgs its own flake.lock pins.
       inputs = {
-        nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
       };
     };
@@ -175,6 +176,7 @@
 
       nixpkgs.overlays = [
         (import ../nix-shared/overlays)
+        (import ../nix-shared/antigravity/overlay.nix)
         inputs.t3code.overlays.client
         (import ./t3code-overlay.nix)
         # Use codex and claude-code from dedicated flakes with cachix
@@ -209,10 +211,12 @@
             '';
           };
           git-sync-rs = git-sync-rs.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-            # Its git2 crate needs libgit2 1.7, so use the version bundled by the crate.
-            preBuild = (old.preBuild or "") + ''
-              export LIBGIT2_NO_VENDOR=0
-            '';
+            # libgit2-sys 0.16 needs libgit2 1.7, older than nixpkgs' libgit2.
+            preBuild =
+              (old.preBuild or "")
+              + ''
+                export LIBGIT2_NO_VENDOR=0
+              '';
             checkFlags =
               (old.checkFlags or [])
               ++ [
@@ -226,6 +230,7 @@
       ];
 
       nixpkgs.config.allowUnfree = true;
+      environment.systemPackages = [pkgs.antigravity-cli];
 
       programs.direnv.enable = true;
 

@@ -5,7 +5,7 @@
     settings = lib.mkForce {};
     publicKeys = [
       {
-        source = ../gpg/imalison-2024.asc;
+        source = ../gpg/imalison-2026.asc;
         trust = "ultimate";
       }
     ];

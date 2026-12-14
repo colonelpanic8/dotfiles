@@ -30,26 +30,105 @@ let
     builtins.readFile "${inputs.google-messages-bridge}/internal/api/pairinghelper/manifest.json"
   );
   pairingHelperId = "epobdoolljeefagfcdolcadallpopeon";
-  pairingHelperUpdateManifest = pkgs.writeText "google-messages-pairing-helper-updates.xml" ''
-    <?xml version="1.0" encoding="UTF-8"?>
-    <gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
-      <app appid="${pairingHelperId}">
-        <updatecheck codebase="file://${./assets/google-messages-pairing-helper.crx}" version="${pairingHelperManifest.version}" />
-      </app>
-    </gupdate>
-  '';
-  pairingHelperPolicy = pkgs.writeText "google-messages-pairing-helper-policy.json" (
-    builtins.toJSON {
-      ExtensionInstallForcelist = [
-        "${pairingHelperId};file://${pairingHelperUpdateManifest}"
-      ];
-      ExtensionSettings.${pairingHelperId} = {
-        installation_mode = "force_installed";
-        override_update_url = true;
-        update_url = "file://${pairingHelperUpdateManifest}";
-      };
-    }
+  # Pulls the bridge host's snapshots so a lost disk doesn't take the archive
+  # with it. The storage key needed to restore them is the agenix secret above.
+  backupHost = "ryzen-shine";
+  isBackupHost = config.networking.hostName == backupHost;
+  snapshotKeep = 7;
+  offHostKeep = 14;
+  bridgeSnapshotPull = pkgs.writeShellApplication {
+    name = "messaging-bridge-snapshot-pull";
+    runtimeInputs = with pkgs; [
+      coreutils
+      findutils
+      openssh
+      rsync
+    ];
+    text = ''
+      dest_root="$HOME/Backups/messaging-bridges"
+      status=0
+      for pair in google-messages:google-messages-multidevice-bridge whatsapp:google-messages-multidevice-bridge-whatsapp; do
+        name="''${pair%%:*}"
+        dest="$dest_root/$name"
+        mkdir -p "$dest"
+        chmod 700 "$dest_root" "$dest"
+        # Finished snapshots are never rewritten, and in-progress ones are dotfiles.
+        if ! rsync -a --ignore-existing --include='bridge-*.db' --exclude='*' \
+          -e "ssh -o BatchMode=yes -o ConnectTimeout=15" \
+          "${bridgeHost}:.local/share/''${pair#*:}/backups/" "$dest/"; then
+          echo "pull of $name snapshots failed" >&2
+          status=1
+          continue
+        fi
+        find "$dest" -maxdepth 1 -name 'bridge-*.db' -printf '%f\n' | sort | head -n -${toString offHostKeep} |
+          while read -r old; do rm -f -- "$dest/$old"; done
+      done
+      exit "$status"
+    '';
+  };
+  # The bridge host also uploads its newest snapshots to Google Drive. They are
+  # compressed and encrypted to the keys that can already decrypt the storage
+  # keys, so Drive sees neither record metadata nor anything decryptable. To
+  # restore: age -d -i ~/.ssh/id_ed25519 FILE | zstd -d > bridge.db
+  driveKeep = 30;
+  driveRecipients = pkgs.writeText "messaging-bridge-backup-recipients" (
+    lib.concatLines (import ../nix-shared/keys.nix).agenixKeys
   );
+  bridgeSnapshotUpload =
+    rcloneSecret:
+    pkgs.writeShellApplication {
+      name = "messaging-bridge-snapshot-upload";
+      runtimeInputs = with pkgs; [
+        age
+        coreutils
+        findutils
+        gnugrep
+        rclone
+        zstd
+      ];
+      text = ''
+        conf_dir="''${XDG_RUNTIME_DIR:?}/messaging-bridge-snapshot-upload"
+        mkdir -p "$conf_dir"
+        trap 'rm -f "$conf_dir/rclone.conf"' EXIT
+        # rclone writes refreshed access tokens back, so it needs a writable copy.
+        install -m 600 "${rcloneSecret}" "$conf_dir/rclone.conf"
+        rc() { rclone --config "$conf_dir/rclone.conf" -q "$@"; }
+        status=0
+        for pair in google-messages:google-messages-multidevice-bridge whatsapp:google-messages-multidevice-bridge-whatsapp; do
+          name="''${pair%%:*}"
+          src="$HOME/.local/share/''${pair#*:}/backups"
+          dest="gdrive:Backups/messaging-bridges/$name"
+          newest="$(find "$src" -maxdepth 1 -name 'bridge-*.db' -printf '%f\n' | sort | tail -n 1)"
+          if [ -z "$newest" ]; then
+            echo "no $name snapshot to upload" >&2
+            status=1
+            continue
+          fi
+          remote="$newest.zst.age"
+          if ! rc mkdir "$dest" || ! existing="$(rc lsf --files-only "$dest")"; then
+            echo "listing $dest failed" >&2
+            status=1
+            continue
+          fi
+          if ! grep -qxF "$remote" <<<"$existing"; then
+            # Upload under a temporary name so a failed stream never looks finished.
+            if zstd -q -T0 -c "$src/$newest" | age -R ${driveRecipients} | rc rcat "$dest/$remote.partial" &&
+              rc moveto "$dest/$remote.partial" "$dest/$remote"; then
+              echo "uploaded $name/$remote"
+            else
+              echo "upload of $name/$remote failed" >&2
+              rc deletefile "$dest/$remote.partial" 2>/dev/null || true
+              status=1
+              continue
+            fi
+          fi
+          { rc lsf --files-only "$dest" || true; } | { grep -E '^bridge-[0-9TZ]+\.db\.zst\.age$' || true; } |
+            sort | head -n -${toString driveKeep} |
+            while read -r old; do rc deletefile "$dest/$old" || echo "could not delete $name/$old" >&2; done
+        done
+        exit "$status"
+      '';
+    };
 in
 makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
   imports = [ inputs.google-messages-bridge.nixosModules.default ];
@@ -104,7 +183,7 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
   # user session outlives logout.
   users.users.imalison.linger = lib.mkIf isBridgeHost true;
 
-  home-manager.users.imalison = {
+  home-manager.users.imalison = hm: {
     imports = [ inputs.google-messages-bridge.homeManagerModules.default ];
 
     services.google-messages-multidevice-bridge = lib.mkIf isBridgeHost {
@@ -113,6 +192,10 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
       listen = "127.0.0.1:${toString bridgePort}";
       storageKeyFile = config.age.secrets.google-messages-bridge-storage-key.path;
       apiTokenFile = config.age.secrets.google-messages-bridge-api-token.path;
+      backup = {
+        enable = true;
+        keep = snapshotKeep;
+      };
       instances.whatsapp = {
         enable = true;
         package = pkgs.google-messages-multidevice-bridge;
@@ -120,16 +203,64 @@ makeEnable config "myModules.googleMessages" config.myUsers.imalison.has.full {
         listen = "127.0.0.1:${toString whatsappPort}";
         storageKeyFile = config.age.secrets.whatsapp-bridge-storage-key.path;
         apiTokenFile = config.age.secrets.whatsapp-bridge-api-token.path;
+        backup = {
+          enable = true;
+          keep = snapshotKeep;
+        };
       };
     };
 
+    systemd.user.services.messaging-bridge-snapshot-pull = lib.mkIf isBackupHost {
+      Unit.Description = "Copy messaging bridge database snapshots from ${bridgeHost}";
+      Service = {
+        Type = "oneshot";
+        ExecStart = lib.getExe bridgeSnapshotPull;
+        TimeoutStartSec = "1h";
+      };
+    };
+    systemd.user.timers.messaging-bridge-snapshot-pull = lib.mkIf isBackupHost {
+      Unit.Description = "Daily copy of messaging bridge database snapshots";
+      Timer = {
+        OnCalendar = "daily";
+        Persistent = true;
+        RandomizedDelaySec = "1h";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
+
+    systemd.user.services.messaging-bridge-snapshot-upload = lib.mkIf isBridgeHost {
+      Unit = {
+        Description = "Upload messaging bridge database snapshots to Google Drive";
+        After = [ "agenix.service" ];
+        Wants = [ "agenix.service" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = lib.getExe (bridgeSnapshotUpload hm.config.age.secrets.google-drive-rclone.path);
+        TimeoutStartSec = "2h";
+        Nice = 10;
+        # Drive rate limits are transient; files already uploaded are skipped.
+        Restart = "on-failure";
+        RestartSec = "30min";
+      };
+    };
+    # Snapshots are taken around 03:15, a day after the previous one.
+    systemd.user.timers.messaging-bridge-snapshot-upload = lib.mkIf isBridgeHost {
+      Unit.Description = "Daily upload of messaging bridge database snapshots";
+      Timer = {
+        OnCalendar = "*-*-* 05:30";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
   };
 
-  environment.etc."opt/chrome/policies/managed/google-messages-pairing-helper.json" =
-    lib.mkIf isBridgeHost
-      {
-        source = pairingHelperPolicy;
-      };
+  myModules.chromeExtensions.forceInstalled.google-messages-pairing-helper = lib.mkIf isBridgeHost {
+    id = pairingHelperId;
+    crx = ./assets/google-messages-pairing-helper.crx;
+    version = pairingHelperManifest.version;
+  };
 
   system.activationScripts.googleMessagesPairingHelperCleanup = lib.mkIf isBridgeHost {
     text = ''

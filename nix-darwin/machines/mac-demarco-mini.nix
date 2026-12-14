@@ -10,6 +10,7 @@ in {
   myUsers.imalison.level = "full";
   myUsers.kat.enable = true;
   imports = [
+    ../auto-upgrade.nix
     ../persistent-desktop.nix
     (import ../gitea-actions-runner.nix)
     (import ../gitea-runner-external-storage.nix)
@@ -23,7 +24,6 @@ in {
     identityPaths = [
       "${config.users.users.${primaryUser}.home}/.ssh/id_ed25519"
       "/etc/ssh/ssh_host_ed25519_key"
-      "/etc/ssh/ssh_host_rsa_key"
     ];
     secrets.gitea-runner-token.file = ../../nixos/secrets/gitea-runner-token.mac-demarco-mini.age;
   };

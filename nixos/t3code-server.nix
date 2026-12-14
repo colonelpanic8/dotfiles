@@ -8,6 +8,7 @@
 }: let
   cfg = config.myModules.t3codeServer;
   environmentId = "fleet:${config.networking.hostName}";
+  keybindingsFile = "${config.dotfiles-worktree}/nix-shared/t3code-settings/keybindings.json";
   fleetHosts = map (member: member.label) (import ../nix-shared/t3code-fleet.nix);
   writePeerLinks = import ../nix-shared/t3code-peer-links.nix {
     inherit pkgs lib;
@@ -71,6 +72,16 @@
         inherit (cfg) settings;
       };
 
+      home.file.t3code-settings = lib.mkIf (cfg.settingsFile != null) {
+        target = "${config.services.t3code.dataDirectory}/userdata/settings.json";
+        source = config.lib.file.mkOutOfStoreSymlink cfg.settingsFile;
+      };
+
+      home.file.t3code-keybindings = {
+        target = "${config.services.t3code.dataDirectory}/userdata/keybindings.json";
+        source = config.lib.file.mkOutOfStoreSymlink keybindingsFile;
+      };
+
       systemd.user.services.t3code-headless = {
         Unit = {
           After = ["agenix.service"];
@@ -107,6 +118,12 @@ in
           type = lib.types.attrsOf lib.types.anything;
           default = {};
           description = "Server settings this host fixes for T3 Code; see services.t3code.settings.";
+        };
+
+        settingsFile = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = "${config.dotfiles-worktree}/nix-shared/t3code-settings/global.json";
+          description = "Writable settings.json linked into the server's legacy data directory. Home Manager manages the link; T3 Code edits its target.";
         };
 
         peerLinks = {

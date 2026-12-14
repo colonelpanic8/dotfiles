@@ -40,6 +40,9 @@
         hash = "sha256-gJSBj4Pd4e9nERAKo/qiHqDMpS2hBfyOI0uGCbbiML4=";
       };
     });
+    hyprpaper = prev.hyprpaper.overrideAttrs (old: {
+      buildInputs = (old.buildInputs or []) ++ [final.aquamarine final.hyprutils final.wayland];
+    });
     hyprlock = hyprlockPackage;
     xdg-desktop-portal-hyprland = xdgDesktopPortalHyprlandPackage;
   };
@@ -479,7 +482,7 @@
     };
 
     dropdown = {
-      command = "ghostty --config-file=${config.users.users.${config.myModules.primaryUser}.home}/.config/ghostty/dropdown";
+      command = "ghostty-visor --app-id com.mitchellh.ghostty.dropdown";
       class = "com.mitchellh.ghostty.dropdown";
       options = "persist";
       rules = "float;size monitor_w monitor_h*0.5;move 0 60;noborder;noshadow;animation slide";

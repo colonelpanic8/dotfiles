@@ -1,17 +1,16 @@
 # Agentic Session Preferences
 
-## Paseo
-Paseo is an agentic development environment and its currently my daily driver
-for running agents.
+## T3 Code
+T3 Code is an agentic development environment and it's currently my daily
+driver for running agents.
 
 - Unless the user or task explicitly says otherwise, start every agent session
-  or worker created by Paseo in the provider's full-permissions mode (Codex:
-  `full-access`).
-- VERY IMPORTANT: when delegating, ALWAYS spawn subagents through the Paseo MCP
-  tools (e.g. `create_agent`) instead of native subagents whenever they are
-  available.
-- Give every Paseo-managed subagent a self-contained initial prompt. It does not
-  inherit the parent's full conversation automatically.
+  or worker created through T3 Code in the provider's full-permissions mode
+  (Codex: `full-access`).
+- When delegating, follow T3 Code's orchestration guidance for choosing between
+  native subagents and its `delegate_task` MCP tool.
+- Give every T3 Code-delegated agent a self-contained initial prompt. It does
+  not inherit the parent's full conversation automatically.
 - Before choosing a provider/model/account for a subagent, run
   `~/.lib/bin/agent-delegation`. It prints any active override and remaining
   usage for each provider.
@@ -25,7 +24,9 @@ for running agents.
   - When the user states a standing preference like "use Opus for
     implementers for now", record it with `agent-delegation set [--for 3d]
     "<preference>"` (default expiry 7d) and clear it with
-    `agent-delegation clear`.
+    `agent-delegation clear`. The override is stored in this repo
+    (`dotfiles/agents/delegation-override.json`); commit and push the change
+    so it applies on every machine.
 
 ## Memory
 - Never use Claude Code's auto-memory directory. Record durable guidance in the
@@ -80,6 +81,17 @@ for running agents.
 - Create `.worktrees/` if needed before running `git worktree add`.
 - Only use a non-`.worktrees/` location when the user explicitly asks for a different path.
 
+## Git remotes: prefer SSH
+- Use SSH URLs (`git@host:owner/repo.git`) for git remotes, clones and
+  submodules whenever the host supports it, not https.
+- GitHub, gist and dev.railbird.ai https URLs are already rewritten to SSH at
+  runtime by `insteadOf` in `dotfiles/gitconfig`; other hosts (GitLab,
+  Codeberg, sourcehut, etc.) are not, so use their SSH form explicitly. If a
+  git operation prompts for https credentials on a host you push to, add an
+  `insteadOf` rewrite there rather than entering credentials.
+- Keep https where a URL is meant for other people or non-git fetchers, such
+  as a public repo's committed `.gitmodules` or Nix flake/tarball inputs.
+
 ## Generated branches (fork-assembler stacks)
 - Some repositories carry local work as topic branches that fork-assembler folds
   into a single generated branch — commonly named `assembled`. **Never
@@ -104,7 +116,8 @@ for running agents.
 - Known stacks: `~/projects/paseo-assembly` (see `./project-guides/paseo-assembly.md`),
   `~/projects/t3code-assembly` (see `./project-guides/t3code-assembly.md`),
   `~/projects/dux-shell-assembly` (Dux Shell / DMS; see its `BUILDING.md`),
-  `~/projects/rmk-assembly`.
+  `~/projects/rmk-assembly`,
+  `~/projects/victory-fork-assembly` (fxceless/victory-fork; see its `BUILDING.md`).
 
 ## GitHub pull requests
 - Default to creating pull requests as ready for review, not drafts.
@@ -163,9 +176,15 @@ When designing or changing how an app stores settings:
 - Phone: 301-244-8534
 - Primary Credit Card: Chase-Reserve
 
-## Credentials via `pass`
+## Credentials via Bitwarden and `pass`
 
-Many credentials and personal details are stored in `pass` (the standard unix password manager). There are hundreds of entries covering a wide range of things, so always search before asking the user for information. Use `pass find <keyword>` to search and `pass show <entry>` to retrieve values.
+Ivan keeps credentials in two places that nothing syncs: his self-hosted
+Bitwarden vault (Vaultwarden on jimi-hendnix) and `pass`. Search both before
+asking for something, and save a new or changed credential in both: `pass
+insert`, plus `vaultwarden-bw` for the vault (the `bw` CLI with a ready
+session; see `/srv/dotfiles/docs/vaultwarden-bw.md`).
+
+Many credentials and personal details are stored in `pass`, the standard unix password manager. There are hundreds of entries covering a wide range of things, so always search before asking the user for information. Use `pass find <keyword>` to search and `pass show <entry>` to retrieve values.
 
 Examples of what's stored:
 - Personal documents - driver's license, passport number, etc.
@@ -193,18 +212,12 @@ MFA, one-time, login, or phone-verification code, trigger it and read it
 yourself, then carry on. Ask the user only if the bridge is unavailable or the
 code never arrives.
 
-- Texts to 301-244-8534 are readable on every NixOS host through the Google
-  Messages Multi-Device Bridge: the `gmessages` CLI (preconfigured;
-  `gmessages help`) or the read-only `gmessages` MCP server.
+- Use the preconfigured `gmessages` CLI or the read-only `gmessages` MCP server
+  to read Ivan's SMS and RCS texts. See the [gmessages skill](skills/gmessages/SKILL.md)
+  for CLI examples, including how to wait for a code.
 - When a site lets you choose where to send the code, pick text message.
-- Right after triggering the code, `gmessages wait --timeout 3m` (MCP:
-  `wait_for_message`) returns the next incoming message; narrow it with
-  `--query` or `--conversation <sender>`, and add `--since 5m` if the code may
-  already have arrived. `gmessages search --since 15m` lists recent messages.
 - Read only messages relevant to the current attempt, and never print tokens or
   codes in logs or replies beyond what the task needs.
-- `gmessages send` texts real people from the user's phone: only when asked.
-  `--profile whatsapp` reaches the WhatsApp bridge (on jimi-hendnix only).
 
 ## Google Workspace via `gws`
 
@@ -219,6 +232,16 @@ code never arrives.
   `GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE` the client secret.
 - Without stored credentials gws silently falls back to gcloud ADC, which
   lacks Workspace scopes, so the error still says "insufficient scopes".
+
+### Google Workspace MCP
+
+- The `google-workspace` MCP server runs on `jimi-hendnix`. Fleet clients use
+  SSH over Tailscale to reach it once its Google OAuth grant is set up.
+- For initial setup on `jimi-hendnix`, pipe the Google desktop OAuth client
+  JSON into `google-workspace-mcp-import-client`, then run
+  `systemctl --user start google-workspace-mcp`.
+- Call `start_google_auth`, complete consent in a browser on `jimi-hendnix`,
+  then run `google-workspace-mcp-save-grant` there to persist the encrypted grant.
 
 ## Project links (local symlink index)
 - Paths in this section are relative to this file's directory (`dotfiles/agents/`).
@@ -257,11 +280,18 @@ code never arrives.
 
 ## Browser Automation
 
-- Codex agents outside Codex desktop (including T3 Code and Paseo) use the
+- Codex agents outside Codex desktop (including T3 Code) use the
   `claude-in-chrome` MCP server for Chrome access. It runs
   `claude --claude-in-chrome-mcp` against the installed Claude in Chrome
   extension and does not require Codex desktop to be running. Codex's bundled
   Chrome tools require authorization supplied to desktop-managed sessions.
+- The Claude in Chrome extension lives only in a dedicated Chrome profile
+  (directory `~/.config/google-chrome/Claude`; launch it with
+  `google-chrome-stable --profile-directory=Claude`). That keeps it clear of
+  the Default profile's "New Tab, New Window" extension, which would pull
+  agent tabs out of their tab group. The profile carries only the sign-ins
+  made in it. When a site needs a login the profile lacks, have Ivan sign in
+  there; don't move the extension to another profile.
 - Prefer using chrome plugins and skills for tasks that can be completed
   entirely in a browser. Use computer-use tools when the task requires broader
   desktop interaction or the Chrome plugin cannot complete it.

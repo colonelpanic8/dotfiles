@@ -120,6 +120,7 @@ in {
     "amdgpu"
   ];
   boot.kernelModules = ["kvm-amd"];
+  boot.binfmt.emulatedSystems = ["aarch64-linux"];
   boot.extraModulePackages = [];
   # The MT7922 data path silently stalls (still associated, no traffic) until
   # reboot; ASPM L1 power saving is the usual culprit.

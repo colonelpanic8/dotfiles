@@ -57,6 +57,16 @@ new_password="$(pass show "$tmp_entry" | head -1)"
 
 # ... use $new_password in the reset flow ...
 
+# After the reset succeeds, save it in the vault too; nothing syncs it from pass.
+# Its item has a pass-sync-path field naming $entry, or $entry has a bitwarden-id
+# line; otherwise find it with `vaultwarden-bw list items --search <service>`.
+item_id="$(printf '%s\n' "$existing_contents" | sed -n 's/^bitwarden-id: //p')"
+[ -n "$item_id" ] || item_id="$(vaultwarden-bw list items | jq -r --arg e "$entry" \
+  'map(select(any(.fields[]?; .name == "pass-sync-path" and .value == $e))) | .[0].id // empty')"
+vaultwarden-bw get item "$item_id" \
+  | NEW_PASSWORD="$new_password" jq '.login.password = env.NEW_PASSWORD' \
+  | base64 -w0 | vaultwarden-bw edit item "$item_id" >/dev/null
+
 if [ -n "$metadata" ]; then
   printf '%s\n%s\n' "$new_password" "$metadata" | pass insert -m -f "$entry"
 else
@@ -65,6 +75,9 @@ fi
 
 pass rm -f "$tmp_entry"
 ```
+
+If no vault item exists for the account, create one (see
+`/srv/dotfiles/docs/vaultwarden-bw.md`) rather than only writing `pass`.
 
 If the site rejects the password because of policy constraints, keep the canonical entry unchanged, delete or reuse the temp entry, and generate another candidate with different flags only if needed.
 
@@ -86,7 +99,7 @@ If the site rejects the password because of policy constraints, keep the canonic
 8. Verify success:
    - confirmation page, or
    - successful login with the new password
-9. Promote the temp password into the canonical `pass` entry while preserving metadata, then remove the temp entry.
+9. Save the new password on the account's vault item and in the canonical `pass` entry while preserving metadata, then remove the temp entry.
 
 ## Email Guidance
 

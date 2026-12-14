@@ -62,11 +62,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797278489,
-        "narHash": "sha256-rwdtKa+ewtkhwMtvpxj0+sXCGht7COB0IKMbJ7+u92I=",
+        "lastModified": 1797019289,
+        "narHash": "sha256-0mSgWK7rosatQQUz+OcnRHe6BK6+/gGQeSYIIYCSoXk=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "a4ce9e24917d6ad9e2178d4c094a74214c7c9dd4",
+        "rev": "7039c3c613906767af5b0cefcb6509451ee4d3f4",
         "type": "github"
       },
       "original": {
@@ -301,11 +301,11 @@
     "homebrew-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1797286887,
-        "narHash": "sha256-P1TnsM/v3yyiqDLTvIFc0RveoYyBYUiLH7zZHugAkVY=",
+        "lastModified": 1797276765,
+        "narHash": "sha256-qoQ7XxZlkrUD1it0liEmcryoKTbnkTOcR/EKLTzISiM=",
         "owner": "homebrew",
         "repo": "homebrew-core",
-        "rev": "c5c8cf1cabaedac0ba3bad20b368d9206c4a995d",
+        "rev": "2e7b58edc3cb0366057dfe2230358ab88af4a718",
         "type": "github"
       },
       "original": {
@@ -460,6 +460,22 @@
       "original": {
         "owner": "NixOS",
         "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1790600678,
+        "narHash": "sha256-6k3n7X2UsZ6tAlWTz99RimiZab+17tMUrw9sRUcELiA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f45c6f04c2f013f004bf94e284e95d72898d9393",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -690,22 +706,20 @@
         "flake-utils": [
           "flake-utils"
         ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796091285,
-        "narHash": "sha256-LGdrN/T4hf/+/D8/xoMIkXMlCX+zT6Pv2QqdzEOD3GQ=",
+        "lastModified": 1797243281,
+        "narHash": "sha256-OsPsOIW6kMGFOdF8eHOe7bd3dQ7Fs7wqHPpvJDMPqyk=",
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "0f0408027fa9820e5b9df37f1d74743135339318",
+        "rev": "cb366f5b62c4fed09f0a4ba15950f9bc67d754c0",
         "type": "github"
       },
       "original": {
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "0f0408027fa9820e5b9df37f1d74743135339318",
+        "rev": "cb366f5b62c4fed09f0a4ba15950f9bc67d754c0",
         "type": "github"
       }
     },

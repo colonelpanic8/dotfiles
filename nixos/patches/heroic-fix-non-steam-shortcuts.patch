@@ -1,27 +1,73 @@
+diff --git a/src/backend/shortcuts/nonesteamgame/__tests__/nonesteamgame.test.ts b/src/backend/shortcuts/nonesteamgame/__tests__/nonesteamgame.test.ts
+index eaf0cee59..5a50beab4 100644
+--- a/src/backend/shortcuts/nonesteamgame/__tests__/nonesteamgame.test.ts
++++ b/src/backend/shortcuts/nonesteamgame/__tests__/nonesteamgame.test.ts
+@@ -263,17 +263,25 @@ describe('NonSteamGame', () => {
+     }
+   })
+
+-  test('Searches for Heroic wrapper if executable is not `heroic`', async () => {
+-    const game = makeGameMock()
+-
+-    const getPathSpy = jest
+-      .spyOn(app, 'getPath')
+-      .mockImplementation(() => '/usr/bin/electron43')
+-    const searchExeSpy = jest.spyOn(pathUtils, 'searchForExecutableOnPath')
+-
+-    await addNonSteamGame(game)
+-
+-    expect(getPathSpy).toHaveBeenCalled()
+-    expect(searchExeSpy).toHaveBeenCalledWith('heroic')
+-  })
++  test.each(['/usr/bin/electron43', '/nix/store/old-heroic/bin/heroic'])(
++    'Uses the Heroic wrapper on PATH when running from %s',
++    async (exePath) => {
++      const getPathSpy = jest.spyOn(app, 'getPath').mockReturnValue(exePath)
++      const searchExeSpy = jest
++        .spyOn(pathUtils, 'searchForExecutableOnPath')
++        .mockResolvedValue('/nix/store/current-heroic/bin/heroic')
++      try {
++        await addNonSteamGame(makeGameMock())
++
++        const shortcuts = readFileSync(
++          join(tmpSteamUserConfigDir, 'shortcuts.vdf')
++        )
++        expect(shortcuts.toString()).toContain('"heroic"')
++        expect(shortcuts.toString()).not.toContain(exePath)
++      } finally {
++        getPathSpy.mockRestore()
++        searchExeSpy.mockRestore()
++      }
++    }
++  )
+ })
 diff --git a/src/backend/shortcuts/nonesteamgame/nonesteamgame.ts b/src/backend/shortcuts/nonesteamgame/nonesteamgame.ts
-index 12aef8e4..d0a6bf4e 100644
+index 41730f167..4eaaca07a 100644
 --- a/src/backend/shortcuts/nonesteamgame/nonesteamgame.ts
 +++ b/src/backend/shortcuts/nonesteamgame/nonesteamgame.ts
-@@ -265,15 +265,11 @@ async function addNonSteamGame(game: Game): Promise<boolean> {
-     const ourExePath = app.getPath('exe')
-     newEntry.Exe = `"${ourExePath}"`
--    if (isLinux && !ourExePath.toLowerCase().endsWith('heroic')) {
--      // If we are on Linux and our executable path does not end with "heroic",
--      // we are running on a distribution packaging Electron and Heroic
--      // separately (e.g. Arch Linux). Launching our executable alone will only
--      // launch Electron, it will not know what to do (running Heroic).
--      // A proper workaround for this is not easy (we would have to pull out
--      // launch-relevant parameters from our argv while also leaving temporary
--      // parameters out). The best we can do here is search for an
--      // `heroic` wrapper executable (which these types of packages make
--      // available) and launch it
-+    if (isLinux) {
-+      // Prefer the `heroic` wrapper on PATH over our own absolute executable
-+      // path. On distributions packaging Electron and Heroic separately our
-+      // executable is plain Electron, which wouldn't know to run Heroic; and on
-+      // Nix the absolute path changes with every update, which would leave
-+      // previously-added Steam shortcuts pointing at a garbage-collected path.
-       const heroicWrapper = await searchForExecutableOnPath('heroic')
--      if (heroicWrapper) newEntry.Exe = `"${heroicWrapper}"`
-+      if (heroicWrapper) newEntry.Exe = `"heroic"`
-     }
+@@ -316,21 +316,10 @@ async function buildShortcutEntryConfig(gameInfo: GameInfo): Promise<{
+   const ourExePath = app.getPath('exe')
+   let exe = `"${ourExePath}"`
+   let startDir = `"${dirname(ourExePath)}"`
+-  if (isLinux && !ourExePath.toLowerCase().endsWith('heroic')) {
+-    // If we are on Linux and our executable path does not end with "heroic",
+-    // we are running on a distribution packaging Electron and Heroic
+-    // separately (e.g. Arch Linux). Launching our executable alone will only
+-    // launch Electron, it will not know what to do (running Heroic).
+-    // A proper workaround for this is not easy (we would have to pull out
+-    // launch-relevant parameters from our argv while also leaving temporary
+-    // parameters out). The best we can do here is search for an
+-    // `heroic` wrapper executable (which these types of packages make
+-    // available) and launch it
+-    const heroicWrapper = await searchForExecutableOnPath('heroic')
+-    if (heroicWrapper) {
+-      exe = `"${heroicWrapper}"`
+-      startDir = `"${dirname(heroicWrapper)}"`
+-    }
++  if (isLinux && (await searchForExecutableOnPath('heroic'))) {
++    // A Nix store path goes stale when Heroic is upgraded.
++    exe = `"heroic"`
++    startDir = `"${userHome}"`
+   }
+
+   if (isFlatpak) {

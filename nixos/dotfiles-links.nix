@@ -20,7 +20,7 @@
   # managed user on a shared machine.
   worktreeRoot = nixos.config.dotfiles-worktree or "/srv/dotfiles";
   worktreeDotfiles = "${worktreeRoot}/dotfiles";
-  cuaDriverEnabled = nixos.config.services.cua-driver.enable;
+  cuaDriverEnabled = nixos.config.services.cua-driver.enable or false;
   claudeSkillsDir = "${config.home.homeDirectory}/.local/share/cua-driver/claude-skills";
 
   # Use the flake source for enumeration (pure), but point links at the worktree.
@@ -102,6 +102,7 @@ in {
       ".cua-driver/skills/cua-driver"
       ".agents/skills/cua-driver"
       ".config/opencode/skills/cua-driver"
+      ".gemini/antigravity-cli/skills/cua-driver"
     ] (_: {source = cuaDriverSkill;}));
 
   home.activation.linkClaudeCuaDriverSkill = lib.mkIf cuaDriverEnabled (
@@ -128,16 +129,24 @@ in {
   # and ~/.codex/skills/* dangle when the checkout lives outside ~/dotfiles.
   myModules.codexGeneratedSkills.worktreeCodexDir = "${worktreeDotfiles}/codex";
   myModules.codexGeneratedSkills.computerUseLinuxPackage =
-    if nixos.config.myModules.computerUseLinux.enable
+    if (nixos.config.myModules.computerUseLinux.enable or false)
     then pkgs.computer-use-linux
     else null;
   myModules.codexGeneratedSkills.cuaDriverPackage =
-    if nixos.config.services.cua-driver.enable
+    if (nixos.config.services.cua-driver.enable or false)
     then nixos.config.services.cua-driver.package
     else null;
   myModules.codexGeneratedSkills.gmessagesPackage =
     if (nixos.config.myModules.googleMessages.enable or false)
     then pkgs.google-messages-multidevice-bridge
+    else null;
+  myModules.codexGeneratedSkills.blenderMcpPackage =
+    if (nixos.config.myModules.agent3d.enable or false)
+    then pkgs.blender-mcp
+    else null;
+  myModules.codexGeneratedSkills.scultaPackage =
+    if (nixos.config.myModules.agent3d.enable or false)
+    then pkgs.sculta
     else null;
 
   # Home Manager directory links for .emacs.d resolve through the store on this

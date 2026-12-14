@@ -4,13 +4,15 @@
     "showUsed": false,
     "showCodex": true,
     "showClaude": true,
+    "showGemini": true,
     "refreshInterval": 900,
     "compactPill": false,
     "barLabelRight": "percent",
     "publicResetAnnouncements": false,
     "systemNotifications": false,
     "barTextLabels": "day",
-    "barTextStacked": true
+    "barTextStacked": true,
+    "barUsageColors": true
   },
   "desktopExtras": {
     "enabled": true

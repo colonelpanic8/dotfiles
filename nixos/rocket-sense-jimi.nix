@@ -6,7 +6,7 @@
   lanAddress = "192.168.0.214";
   backendPort = 48763;
   tlsPort = 45443;
-  image = "railbird-sf:5279/rocket-sense-server@sha256:840daa2cb3370fd30836314d8bec3a62a146a4bce1f3acf0a68695b2c545bf95";
+  image = "railbird-sf:5279/rocket-sense-server@sha256:0b536e31ab5c4c5d41b553511075d45fd8a60e24e9659eddc00f1e86ef8fa067";
   environment = {
     ROCKET_SENSE_LOG_FORMAT = "json";
     ROCKET_SENSE_STORAGE_ROOT = "/var/lib/rocket-sense/storage";
@@ -45,7 +45,20 @@ in {
       rocket-sense-postgres = {
         image = "docker.io/library/postgres:16-alpine";
         # ZFS is copy-on-write, so pages can't tear and full-page WAL images are waste.
-        cmd = ["-c" "client_connection_check_interval=10s" "-c" "full_page_writes=off"];
+        # Memory, WAL, and I/O planner defaults mirror infra/terraform/main.tf
+        # (PR #284) for analytical career-stats queries on SSD/NVMe storage.
+        cmd = [
+          "-c" "client_connection_check_interval=10s"
+          "-c" "full_page_writes=off"
+          "-c" "shared_buffers=2GB"
+          "-c" "effective_cache_size=6GB"
+          "-c" "work_mem=32MB"
+          "-c" "maintenance_work_mem=256MB"
+          "-c" "random_page_cost=1.1"
+          "-c" "effective_io_concurrency=200"
+          "-c" "max_wal_size=2GB"
+          "-c" "checkpoint_completion_target=0.9"
+        ];
         environment = {
           POSTGRES_DB = "rocket_sense";
           POSTGRES_USER = "rocket_sense";
@@ -57,6 +70,9 @@ in {
           "--network=rocket-sense"
           "--network-alias=rocket-sense-postgres.rocket-sense.svc.cluster.local"
           "--pull=never"
+          # Parallel queries allocate dynamic shared memory under /dev/shm; the
+          # 64Mi container default is too small for parallel hash joins at work_mem=32MB.
+          "--shm-size=1g"
         ];
       };
       rocket-sense =
@@ -122,12 +138,8 @@ in {
     mode = "0400";
   };
 
-  # Dynamic-DNS updater: keep rocket-sense.duckdns.org pointed at this node's
-  # current public IP. The residential WAN IP changes (e.g. after an ISP
-  # outage/failover), and without this the public hostname goes stale and the
-  # site becomes unreachable until manually re-pointed. Leaving ip= blank tells
-  # DuckDNS to detect the source IP of this request, so it always reflects
-  # whatever connection the node is currently egressing through.
+  # Keep all public DuckDNS names on the ingress's current WAN IP. An empty
+  # ip parameter tells DuckDNS to use the source IP of the request.
   systemd.services.duckdns = {
     description = "DuckDNS updater for rocket-sense.duckdns.org";
     after = ["network-online.target"];
@@ -140,7 +152,7 @@ in {
     script = ''
       token="$(cat "$CREDENTIALS_DIRECTORY/token")"
       resp="$(${pkgs.curl}/bin/curl -fsS --retry 3 --max-time 30 \
-        "https://www.duckdns.org/update?domains=rocket-sense&token=$token&ip=")"
+        "https://www.duckdns.org/update?domains=rocket-sense,dominion-arena,org-agenda-api,brass-token-era&token=$token&ip=")"
       echo "DuckDNS response: $resp"
       [ "$resp" = "OK" ] || { echo "DuckDNS update failed"; exit 1; }
     '';
@@ -168,6 +180,10 @@ in {
     streamConfig = ''
       map $ssl_preread_server_name $https_backend {
         rocket-sense.duckdns.org 127.0.0.1:${toString tlsPort};
+        # dominion-arena-jimi.nix
+        dominion-arena.duckdns.org 127.0.0.1:45445;
+        # brass-token-era-jimi.nix
+        brass-token-era.duckdns.org 127.0.0.1:45446;
         default 127.0.0.1:45444;
       }
       server {

@@ -9,14 +9,15 @@
   ...
 }: let
   cfg = config.myUsers.imalison;
-  t3codeEnabled = config.myModules.t3code.enable;
-  runsAgentBackend = config.myModules.paseo.enable || config.myModules.t3codeServer.enable;
+  t3codeEnabled = config.myModules.t3code.enable or false;
+  runsAgentBackend = (config.myModules.paseo.enable or false) || (config.myModules.t3codeServer.enable or false);
 in {
   config = lib.mkIf (cfg.has.full || (cfg.has.dotfiles && runsAgentBackend)) {
     home-manager.users.imalison = {config, ...}: {
       imports =
         [
           inputs.agenix.homeManagerModules.default
+          ../../../nix-shared/home-manager/google-workspace-mcp.nix
           ../../../nix-shared/home-manager/paseo-managed-hosts.nix
         ]
         ++ lib.optionals t3codeEnabled [

@@ -9,6 +9,7 @@
   cfg = config.myModules.desktop;
   isFull = cfg.profile == "full";
   rynkbenchPackage = inputs.rynkbench.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  ghosttyVisorPackage = inputs.ghostty-visor.packages.${pkgs.stdenv.hostPlatform.system}.default;
   # Desktop shell for the same UI, with a native hidapi transport instead of
   # WebHID (which WebKitGTK lacks). Ships its own launcher entry, so unlike
   # the served build below it needs no browser.
@@ -36,13 +37,9 @@
       exec ${../dotfiles/lib/bin/desktop_dmenu} "$@"
     '';
   };
-  chromeCommandLineFlags =
-    [
-      "--disable-features=WaylandFractionalScaleV1"
-    ]
-    ++ lib.optionals config.myModules.chrome-favicon-dbus.enable [
-      "--load-extension=${inputs.chrome-favicon-dbus}/extension"
-    ];
+  chromeCommandLineFlags = [
+    "--disable-features=WaylandFractionalScaleV1"
+  ];
   googleChromeWrapperArgs = lib.concatMapStringsSep " " (flag: "--add-flags ${lib.escapeShellArg flag}") chromeCommandLineFlags;
   googleChromeCommandWrappers = pkgs.runCommand "google-chrome-command-wrappers" {nativeBuildInputs = [pkgs.makeWrapper];} ''
     mkdir -p "$out/bin"
@@ -213,8 +210,7 @@
     '';
   };
   rlruPackages = inputs.rlru.packages.${pkgs.stdenv.hostPlatform.system};
-  scrobbleScrubber = inputs.lastfm-edit.packages.${pkgs.stdenv.hostPlatform.system}.scrobble-scrubber;
-  scrobbleScrubberApp = inputs.lastfm-edit.packages.${pkgs.stdenv.hostPlatform.system}.scrobble-scrubber-app;
+  scrobbleScrubber = import ./packages/scrobble-scrubber.nix {inherit pkgs inputs;};
   movaDesktop = inputs.mova.packages.${pkgs.stdenv.hostPlatform.system}.desktop;
   rlruDioxusDesktopBase = rlruPackages.rlru-dioxus-desktop.overrideAttrs (_: {
     # Rust 1.95 can otherwise ICE/SEGV while compiling rlru's desktop dependency
@@ -233,6 +229,7 @@
     services.greenclip.enable = true;
     imports = [
       inputs.cua-driver.nixosModules.cua-driver
+      ./chrome-extensions.nix
       ./fonts.nix
       ./eva.nix
       ./hyprland.nix
@@ -274,6 +271,12 @@
       mkdir -p /opt/google/chrome
       ln -sfn ${googleChromeCommandWrappers}/bin/google-chrome-stable /opt/google/chrome/chrome
     '';
+
+    myModules.chromeExtensions.forceInstalled.new-tab-new-window = lib.mkIf (lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.google-chrome) {
+      id = "nnmopaacidhjihlhbjchdbjhhhdefbim";
+      src = ./chrome-extensions/new-tab-new-window;
+      key = ./chrome-extensions/keys/new-tab-new-window.pem;
+    };
 
     services.gnome.at-spi2-core.enable = true;
 
@@ -416,6 +419,7 @@
         papirus-icon-theme
         keyd
         ghostty
+        ghosttyVisorPackage
         file-roller
         libnotify
         crosspaste
@@ -458,8 +462,8 @@
         remmina
         rustdesk-flutter
         rofi-pass
-        scrobbleScrubberApp
-        scrobbleScrubber
+        scrobbleScrubber.app
+        scrobbleScrubber.cli
         skippy-xd
         transmission_4-gtk
         vlc4

@@ -71,6 +71,8 @@ in
     launchd.agents = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin (lib.mapAttrs' (name: host:
       lib.nameValuePair "t3code-family-${name}" {
         enable = true;
+        # A background tunnel; the gui domain exists only while someone is logged in.
+        domain = "user";
         config = {
           ProgramArguments = sshArguments host;
           RunAtLoad = true;
@@ -94,7 +96,7 @@ in
           map (member: member // {token."$file" = credentialPath;}) environments
           ++ lib.mapAttrsToList (_: host: {
             environmentId = host.environmentId or "fleet:${host.hostName}";
-            label = host.hostName;
+            label = host.label or host.hostName;
             httpBaseUrl = url host;
             wsBaseUrl = "ws" + lib.removePrefix "http" (url host);
             token."$file" = config.age.secrets.${familySecret host}.path;

@@ -22,18 +22,27 @@
   myModules.nvidia.enable = true;
   myModules.agentThreadBackup.enable = true;
   myModules.paseo.enable = true;
+  myModules.rex.enable = true;
   myModules.t3codeServer.settings.providerInstances = {
+    codex = {
+      driver = "codex";
+      enabled = true;
+      config.binaryPath = "/home/imalison/.t3/codex-voice-debug";
+      usageAccess = "allowed";
+    };
     claudeAgent_dean = {
       driver = "claudeAgent";
       displayName = "Dean";
       enabled = true;
       config.homePath = "~/.claude-dean";
+      usageAccess = "allowed";
     };
-    codex_colonel = {
+    codex_alex = {
       driver = "codex";
-      displayName = "Colonel";
+      displayName = "Alex";
       enabled = true;
-      config.homePath = "~/.codex-colonelpanic8";
+      config.homePath = "~/.codex-alex";
+      usageAccess = "allowed";
     };
   };
   # Needed for now because monitors have different refresh rates
@@ -108,6 +117,7 @@
   environment.systemPackages = [
     inputs.nixpkgs-stable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.inkscape
     pkgs.perf
+    pkgs.telegram-desktop
     pkgs.wayvnc
   ];
 
@@ -131,6 +141,27 @@
   };
 
   hardware.enableRedistributableFirmware = true;
+
+  # The KEF speakers take the motherboard's optical (S/PDIF) output. Codec
+  # power saving and PipeWire's idle suspend both drop the optical signal, and
+  # it can stay dark after resuming. Keep both the codec and the sink awake.
+  boot.extraModprobeConfig = ''
+    options snd_hda_intel power_save=0
+  '';
+  services.pipewire.wireplumber.extraConfig."51-ryzen-shine-optical-always-on" = {
+    "monitor.alsa.rules" = [
+      {
+        matches = [
+          {
+            "node.name" = "alsa_output.pci-0000_0c_00.4.iec958-stereo";
+          }
+        ];
+        actions.update-props = {
+          "session.suspend-timeout-seconds" = 0;
+        };
+      }
+    ];
+  };
 
   boot.initrd.availableKernelModules = ["nvme" "xhci_pci" "ahci" "usb_storage" "usbhid" "sd_mod"];
 
