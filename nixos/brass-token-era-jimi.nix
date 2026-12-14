@@ -5,7 +5,7 @@
   ...
 }: let
   brassCheckout = "/home/imalison/projects/brass-token-era";
-  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=64286b433a08ec208d820b22dcd248a694083d27";
+  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=d346da5d00a38aaa5c7c597ca4b301564e04b4aa";
   backendPort = 47318;
   httpsPort = 8446;
   tailnetHost = "jimi-hendnix.taileb3aad.ts.net";
