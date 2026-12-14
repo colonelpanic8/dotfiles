@@ -209,6 +209,10 @@
             '';
           };
           git-sync-rs = git-sync-rs.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+            # Its git2 crate needs libgit2 1.7, so use the version bundled by the crate.
+            preBuild = (old.preBuild or "") + ''
+              export LIBGIT2_NO_VENDOR=0
+            '';
             checkFlags =
               (old.checkFlags or [])
               ++ [
@@ -260,7 +264,7 @@
         };
       };
 
-      # Desktop apps are managed separately from the Codex and Claude Code CLIs.
+      # ChatGPT includes Codex on the desktop. The CLI comes from its own flake.
       homebrew = {
         enable = true;
         taps = builtins.attrNames config.nix-homebrew.taps;
@@ -272,7 +276,6 @@
           [
             "claude"
             "chatgpt"
-            "codex-app"
             "ghostty"
             "hammerspoon"
             "raycast"
@@ -285,11 +288,21 @@
         greedyCasks = true;
         onActivation = {
           inherit cleanup;
-          # Homebrew requires an explicit confirmation flag when
-          # `brew bundle install` runs with `--cleanup`.
+          upgrade = true;
+          # Allow managed cleanup hosts to replace existing app bundles.
           extraFlags = lib.optionals (cleanup != "none") ["--force"];
         };
       };
+
+      # Run after nix-homebrew sets up its prefixes and before Brewfile cleanup.
+      # Zapping the retired cask would also remove data used by ChatGPT.
+      system.activationScripts.homebrew.text = lib.mkOrder 750 ''
+        if [ -d "${config.homebrew.prefix}/Caskroom/codex-app" ]; then
+          /usr/bin/sudo --user=${lib.escapeShellArg primaryUser} --set-home \
+            /usr/bin/env HOMEBREW_NO_AUTO_UPDATE=1 \
+            "${config.homebrew.prefix}/bin/brew" uninstall --cask codex-app || exit 1
+        fi
+      '';
     };
     # Run T3 Code independently of the user's GUI login session.
     t3codeConfiguration = {

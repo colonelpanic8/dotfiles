@@ -23,6 +23,7 @@
     else systemPackages.${packageName} or null;
 
   git-blame-rank = inputs.git-blame-rank.packages.${system}.default.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or []) ++ lib.optional pkgs.stdenv.hostPlatform.isDarwin pkgs.libgit2;
     env =
       (old.env or {})
       // {
@@ -33,7 +34,8 @@
     src = inputs.ccusage-fleet;
   };
   gmcli = inputPackageOrNull "gmcli" "default";
-  keepbook = inputs.keepbook.packages.${system}.keepbook.overrideAttrs (_: {
+  keepbook = inputs.keepbook.packages.${system}.keepbook.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or []) ++ lib.optional pkgs.stdenv.hostPlatform.isDarwin pkgs.libgit2;
     # Upstream checks currently depend on TS artifacts that are not built in Nix.
     doCheck = false;
   });

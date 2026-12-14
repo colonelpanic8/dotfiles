@@ -55,11 +55,12 @@ Casks that are not in Homebrew live in the local tap
 installs Superlogical's Rex beta from it; Rex then updates itself through
 Sparkle, so its pinned cask version only matters for a fresh install.
 
-Codex Desktop and Claude Desktop are declared as shared Homebrew casks; their
-CLIs come from dedicated Nix flakes. The shared desktop module starts Raycast
-automatically, assigns Command-Space, disables Spotlight's conflicting shortcuts,
-and adds T3 Code and Ghostty to the Dock. The Mini and Neo run T3 Code system
-daemons; the Air also runs a T3 Code daemon with its own encrypted credential.
+ChatGPT (including Codex in the desktop app) and Claude Desktop are shared
+Homebrew casks. The Codex and Claude Code CLIs come from dedicated Nix flakes.
+The shared desktop module starts Raycast automatically, assigns Command-Space,
+disables Spotlight's conflicting shortcuts, and adds T3 Code and Ghostty to
+the Dock. The Mini and Neo run T3 Code system daemons. The Air also runs a
+T3 Code daemon with its own encrypted credential.
 
 All Macs use `KeyRepeat = 2`, `InitialKeyRepeat = 15`, and Caps Lock → Control.
 The shared Hammerspoon configuration maps Right Command to Hyper (⌃⌥⌘), with
