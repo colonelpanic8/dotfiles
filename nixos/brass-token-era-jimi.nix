@@ -1,9 +1,11 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
-  brassFlake = builtins.getFlake "git+file:///home/imalison/projects/brass-token-era?rev=64286b433a08ec208d820b22dcd248a694083d27";
+  brassCheckout = "/home/imalison/projects/brass-token-era";
+  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=64286b433a08ec208d820b22dcd248a694083d27";
   backendPort = 47318;
   httpsPort = 8446;
   tailnetHost = "jimi-hendnix.taileb3aad.ts.net";
@@ -14,6 +16,14 @@
   antigravityAuthDir = "/home/imalison/.local/state/dominion/antigravity-auth";
 in {
   imports = [brassFlake.nixosModules.default];
+
+  # The unattended upgrade runs as root without the checkout owner's sudo context.
+  systemd.services.nixos-upgrade = lib.mkIf config.system.autoUpgrade.enable {
+    environment.XDG_CONFIG_HOME = pkgs.writeTextDir "git/config" ''
+      [safe]
+          directory = ${brassCheckout}
+    '';
+  };
 
   assertions = [
     {
