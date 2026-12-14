@@ -3,7 +3,7 @@
   pkgs,
   ...
 }: let
-  brassFlake = builtins.getFlake "git+file:///home/imalison/projects/brass-token-era?rev=f62a6a3c495436f83a4ec6e52878ece36a4419cf";
+  brassFlake = builtins.getFlake "git+file:///home/imalison/projects/brass-token-era?rev=64286b433a08ec208d820b22dcd248a694083d27";
   backendPort = 47318;
   httpsPort = 8446;
   tailnetHost = "jimi-hendnix.taileb3aad.ts.net";
