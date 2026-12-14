@@ -5,7 +5,7 @@
   ...
 }: let
   brassCheckout = "/home/imalison/projects/brass-token-era";
-  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=cbacbb9b764a7830ba38f08140e8641558e88e4d";
+  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=15b7753c08ffacfcfead87ce97269b45facfa0e9";
   backendPort = 47318;
   httpsPort = 8446;
   tailnetHost = "jimi-hendnix.taileb3aad.ts.net";
@@ -39,7 +39,7 @@ in {
       mcp_hosts = [domain tailnetHost "100.114.206.79"];
       # Admins make invite codes; hosted agents run on Ivan's subscriptions.
       registration = "invite_only";
-      admins = ["colonelpanic8"];
+      admins = ["colonelpanic8" "imalison" "colonelpanic"];
       # nginx and tailscale serve are the only clients.
       trust_proxy = true;
     };
