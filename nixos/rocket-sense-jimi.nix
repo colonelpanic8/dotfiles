@@ -45,7 +45,20 @@ in {
       rocket-sense-postgres = {
         image = "docker.io/library/postgres:16-alpine";
         # ZFS is copy-on-write, so pages can't tear and full-page WAL images are waste.
-        cmd = ["-c" "client_connection_check_interval=10s" "-c" "full_page_writes=off"];
+        # Memory, WAL, and I/O planner defaults mirror infra/terraform/main.tf
+        # (PR #284) for analytical career-stats queries on SSD/NVMe storage.
+        cmd = [
+          "-c" "client_connection_check_interval=10s"
+          "-c" "full_page_writes=off"
+          "-c" "shared_buffers=2GB"
+          "-c" "effective_cache_size=6GB"
+          "-c" "work_mem=32MB"
+          "-c" "maintenance_work_mem=256MB"
+          "-c" "random_page_cost=1.1"
+          "-c" "effective_io_concurrency=200"
+          "-c" "max_wal_size=2GB"
+          "-c" "checkpoint_completion_target=0.9"
+        ];
         environment = {
           POSTGRES_DB = "rocket_sense";
           POSTGRES_USER = "rocket_sense";
@@ -57,6 +70,9 @@ in {
           "--network=rocket-sense"
           "--network-alias=rocket-sense-postgres.rocket-sense.svc.cluster.local"
           "--pull=never"
+          # Parallel queries allocate dynamic shared memory under /dev/shm; the
+          # 64Mi container default is too small for parallel hash joins at work_mem=32MB.
+          "--shm-size=1g"
         ];
       };
       rocket-sense =
