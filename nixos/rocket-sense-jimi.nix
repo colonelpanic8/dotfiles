@@ -6,7 +6,7 @@
   lanAddress = "192.168.0.214";
   backendPort = 48763;
   tlsPort = 45443;
-  image = "railbird-sf:5279/rocket-sense-server@sha256:840daa2cb3370fd30836314d8bec3a62a146a4bce1f3acf0a68695b2c545bf95";
+  image = "railbird-sf:5279/rocket-sense-server@sha256:12eaac34d2f1f93a684d42c66ca81076efc7a2ddad7c7b72f72ee2a0b906cfa3";
   environment = {
     ROCKET_SENSE_LOG_FORMAT = "json";
     ROCKET_SENSE_STORAGE_ROOT = "/var/lib/rocket-sense/storage";
