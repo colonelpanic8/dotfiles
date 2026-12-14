@@ -99,6 +99,7 @@ in {
     ../simlock-jimi.nix
     ../rocket-sense-jimi.nix
     ../dominion-arena-jimi.nix
+    ../brass-token-era-jimi.nix
   ];
 
   myModules.tailscale.enrollment = "ivan";
