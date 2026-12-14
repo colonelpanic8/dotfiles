@@ -25,14 +25,14 @@
     '';
   });
   syncCommand = pkgs.writeShellApplication {
-    name = "pass-vaultwarden-sync";
+    name = "vaultwarden-pass-sync";
     runtimeInputs = [pkgs.pass pkgs.gnupg pkgs.git pkgs.coreutils];
     text = ''
-      exec ${pkgs.python3}/bin/python3 ${../dotfiles/lib/bin/pass-vaultwarden-sync.py} --bw-command ${lib.getExe bitwardenCli} "$@"
+      exec ${pkgs.python3}/bin/python3 ${../dotfiles/lib/bin/vaultwarden-pass-sync.py} --bw-command ${lib.getExe bitwardenCli} "$@"
     '';
   };
 in {
-  system.build.pass-vaultwarden-sync = syncCommand;
+  system.build.vaultwarden-pass-sync = syncCommand;
   assertions = [
     {
       assertion = config.networking.hostName == "jimi-hendnix";
@@ -75,9 +75,9 @@ in {
 
   home-manager.users.imalison = {
     home.packages = [syncCommand];
-    systemd.user.services.pass-vaultwarden-sync = {
+    systemd.user.services.vaultwarden-pass-sync = {
       Unit = {
-        Description = "Sync pass entries into the personal Vaultwarden vault";
+        Description = "Mirror the personal Vaultwarden vault into pass";
         After = ["agenix.service" "import-gpg-key.service"];
       };
       Service = {
@@ -86,12 +86,12 @@ in {
           "PASS_SYNC_GPG_PASSPHRASE_FILE=${builtins.replaceStrings ["$XDG_RUNTIME_DIR" "\${XDG_RUNTIME_DIR}"] ["%t" "%t"] config.home-manager.users.imalison.age.secrets.gpg-passphrase.path}"
         ];
         ExecStart = "${lib.getExe syncCommand} --apply";
-        TimeoutStartSec = "45min";
+        TimeoutStartSec = "20min";
         UMask = "0077";
       };
     };
-    systemd.user.timers.pass-vaultwarden-sync = {
-      Unit.Description = "Refresh Vaultwarden from pass every 15 minutes";
+    systemd.user.timers.vaultwarden-pass-sync = {
+      Unit.Description = "Refresh pass from Vaultwarden every 15 minutes";
       Timer = {
         OnBootSec = "5min";
         OnUnitInactiveSec = "15min";

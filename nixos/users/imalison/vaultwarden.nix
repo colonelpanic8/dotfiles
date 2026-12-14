@@ -8,6 +8,31 @@
   desktop = config.myModules.desktop.enable or false;
   serverUrl = "https://jimi-hendnix.taileb3aad.ts.net:8222";
   bitwardenPasskey = pkgs.callPackage ../../packages/bitwarden-desktop-passkey {};
+  bitwardenCli = pkgs.callPackage ../../packages/bitwarden-cli-vaultwarden {};
+  # Unattended bw CLI for agents: logs in with the master password kept in pass.
+  vaultwardenBw = pkgs.writeShellApplication {
+    name = "vaultwarden-bw";
+    runtimeInputs = [pkgs.pass pkgs.coreutils];
+    text = ''
+      bw=${lib.getExe bitwardenCli}
+      dir=$(mktemp -d "''${XDG_RUNTIME_DIR:-/tmp}/vaultwarden-bw.XXXXXX")
+      export BITWARDENCLI_APPDATA_DIR=$dir
+      trap '"$bw" logout >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
+      # A stable device id keeps each login from registering a new device.
+      id=$(cat /etc/machine-id)
+      printf '{"global_applicationId_appId":"%s-%s-%s-%s-%s"}' \
+        "''${id:0:8}" "''${id:8:4}" "''${id:12:4}" "''${id:16:4}" "''${id:20:12}" >"$dir/data.json"
+      "$bw" config server ${serverUrl} >/dev/null
+      entry=$(pass show jimi-hendnix.taileb3aad.ts.net/vaultwarden)
+      VAULTWARDEN_MASTER_PASSWORD=''${entry%%$'\n'*}
+      export VAULTWARDEN_MASTER_PASSWORD
+      BW_SESSION=$("$bw" login ivanmalison@gmail.com --passwordenv VAULTWARDEN_MASTER_PASSWORD --raw --nointeraction)
+      unset VAULTWARDEN_MASTER_PASSWORD entry
+      export BW_SESSION
+      "$bw" sync >/dev/null
+      "$bw" "$@"
+    '';
+  };
   # The desktop app has no config file; its server lives in Electron's data.json.
   bitwardenLauncher = pkgs.writeShellApplication {
     name = "bitwarden";
@@ -88,7 +113,7 @@ in {
       };
 
       home.file."${config.xdg.configHome}/rbw/config.json".force = true;
-      home.packages = lib.optionals desktop [menu bitwardenDesktop];
+      home.packages = [vaultwardenBw] ++ lib.optionals desktop [menu bitwardenDesktop];
 
       xdg.configFile."rofi-rbw.rc" = lib.mkIf desktop {
         force = true;

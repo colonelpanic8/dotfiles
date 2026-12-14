@@ -176,9 +176,16 @@ When designing or changing how an app stores settings:
 - Phone: 301-244-8534
 - Primary Credit Card: Chase-Reserve
 
-## Credentials via `pass`
+## Credentials: Bitwarden first, `pass` as its mirror
 
-Many credentials and personal details are stored in `pass` (the standard unix password manager). There are hundreds of entries covering a wide range of things, so always search before asking the user for information. Use `pass find <keyword>` to search and `pass show <entry>` to retrieve values.
+Ivan's self-hosted Bitwarden vault (Vaultwarden on jimi-hendnix) is the source
+of truth for credentials. `pass` is a read-only mirror of it, refreshed every
+15 minutes, so read from `pass` freely, but save or change credentials in the
+vault with `vaultwarden-bw` (the `bw` CLI with a ready session; see
+`/srv/dotfiles/docs/vaultwarden-pass-sync.md`). An edit made only in `pass` is
+overwritten by the next sync, and a new `pass`-only entry never reaches the vault.
+
+Many credentials and personal details are stored there (and mirrored into `pass`, the standard unix password manager). There are hundreds of entries covering a wide range of things, so always search before asking the user for information. Use `pass find <keyword>` to search and `pass show <entry>` to retrieve values.
 
 Examples of what's stored:
 - Personal documents - driver's license, passport number, etc.
