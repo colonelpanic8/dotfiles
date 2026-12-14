@@ -100,14 +100,21 @@ in {
     agents = {
       enable = true;
       user = "imalison";
-      # Experiment: the playbook without d56e625 (play-order, sudden-death and
-      # landscape rules), supplements and the junk-split edits kept. Remove to
-      # return to the pinned one.
-      playbook = pkgs.fetchFromGitHub {
-        owner = "colonelpanic8";
-        repo = "dominion-playbook";
-        rev = "390ca0bd87c7bb2312d3255fc9d234b623542890";
-        hash = "sha256-81Z5DEWykTpdOFNP5FzLiCLfQ2NYTMw8lDOho2vdCa0=";
+      # Keep the experimental strategy rules and use the detailed opening prompts.
+      playbook = pkgs.applyPatches {
+        name = "dominion-playbook-experiment";
+        src = pkgs.fetchFromGitHub {
+          owner = "colonelpanic8";
+          repo = "dominion-playbook";
+          rev = "390ca0bd87c7bb2312d3255fc9d234b623542890";
+          hash = "sha256-81Z5DEWykTpdOFNP5FzLiCLfQ2NYTMw8lDOho2vdCa0=";
+        };
+        patches = [
+          (pkgs.fetchurl {
+            url = "https://github.com/colonelpanic8/dominion-playbook/commit/ae1a8e185dbe3f5c433afa9934d122585e02b99a.patch";
+            hash = "sha256-piZUPu3mUac/w6/mdDp1Ei3r7tOVxtXjwA1qhq16AK4=";
+          })
+        ];
       };
       # TGG Search reads the game it plays from the server's snapshot.
       readGames = true;
