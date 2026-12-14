@@ -1,5 +1,5 @@
 {
-  "text": "Use Astra for orchestration and design. Delegate suitable subtasks to Claude Opus subagents where appropriate.",
-  "set_at": "2026-12-14T01:16:16-08:00",
-  "expires_at": "2026-12-21T01:16:16-08:00"
+  "text": "Use Astra for orchestration and design. Prefer Gemini 4 Neon workers for delegated subtasks over Claude Opus.",
+  "set_at": "2026-12-14T02:06:52-08:00",
+  "expires_at": "2026-12-21T02:06:52-08:00"
 }
