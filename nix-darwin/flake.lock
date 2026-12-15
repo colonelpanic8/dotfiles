@@ -62,11 +62,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797019289,
-        "narHash": "sha256-0mSgWK7rosatQQUz+OcnRHe6BK6+/gGQeSYIIYCSoXk=",
+        "lastModified": 1797278489,
+        "narHash": "sha256-rwdtKa+ewtkhwMtvpxj0+sXCGht7COB0IKMbJ7+u92I=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "7039c3c613906767af5b0cefcb6509451ee4d3f4",
+        "rev": "a4ce9e24917d6ad9e2178d4c094a74214c7c9dd4",
         "type": "github"
       },
       "original": {
@@ -301,11 +301,11 @@
     "homebrew-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1797276765,
-        "narHash": "sha256-qoQ7XxZlkrUD1it0liEmcryoKTbnkTOcR/EKLTzISiM=",
+        "lastModified": 1797286419,
+        "narHash": "sha256-RO0lgC18jOXpz2dm+8clzg1kfgkOPMeam9b/JTxYlDY=",
         "owner": "homebrew",
         "repo": "homebrew-core",
-        "rev": "2e7b58edc3cb0366057dfe2230358ab88af4a718",
+        "rev": "c046768af2e5df8b58d8d1197bba3c8b017718a5",
         "type": "github"
       },
       "original": {

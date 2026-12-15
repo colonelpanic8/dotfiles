@@ -290,7 +290,10 @@
             "hammerspoon"
             "raycast"
             # Sparkle keeps Rex updated after the cask's first install.
-            "colonelpanic8/local/rex"
+            {
+              name = "colonelpanic8/local/rex";
+              greedy = false;
+            }
             "spotify"
             "vlc"
           ]
