@@ -13,6 +13,7 @@ in
     "cache-priv-key.pem.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.biskcomp.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.ryzen-shine.age".publicKeys = keys.agenixKeys;
+    "gitea-runner-token.strixi-minaj.age".publicKeys = [keys.strixiMinajHostKey];
     "gitea-runner-token.nixquick.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.jimi-hendnix.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.adele.age".publicKeys = keys.agenixKeys;

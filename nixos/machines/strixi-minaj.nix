@@ -126,7 +126,14 @@ in {
   myModules.games.enable = false;
   myModules.syncthing.enable = true;
   myModules.fonts.enable = true;
-  myModules.gitea-runner.enable = false;
+  myModules.gitea-runner.enable = true;
+  myModules.cache.monitorPeers = true;
+  age.secrets.gitea-runner-token.file = lib.mkForce ../secrets/gitea-runner-token.strixi-minaj.age;
+  services.gitea-actions-runner.instances.nix = {
+    labels = lib.mkForce ["nixos-x86_64-linux:host"];
+    settings.runner.capacity = lib.mkForce 1;
+  };
+  systemd.services.gitea-runner-nix.restartIfChanged = false;
   myModules.nvidia.enable = true;
   myModules.electron.enable = true;
   myModules.wyoming.enable = false;
@@ -344,7 +351,11 @@ in {
     dates = "daily";
     options = "--delete-older-than 7d";
   };
-  nix.settings.auto-optimise-store = true;
+  nix.settings = {
+    auto-optimise-store = true;
+    min-free = 40 * 1024 * 1024 * 1024;
+    max-free = 100 * 1024 * 1024 * 1024;
+  };
 
   system.stateVersion = "23.05";
 }
