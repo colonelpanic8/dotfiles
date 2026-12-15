@@ -224,6 +224,28 @@
         "type": "github"
       }
     },
+    "fenix": {
+      "inputs": {
+        "nixpkgs": [
+          "freefall",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src"
+      },
+      "locked": {
+        "lastModified": 1797296798,
+        "narHash": "sha256-MU5MIUNGDxTztErxsgZ8SxFGoFaqbrtP6AC+wrHmeoo=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "02f06fe6040dc6b54603cb2fbb0eba6313248683",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -343,6 +365,30 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "freefall": {
+      "inputs": {
+        "fenix": "fenix",
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797366335,
+        "narHash": "sha256-3DYzkciAtsz6nteckc7fL4XeRe/TRzu/dv8blWpGOVQ=",
+        "owner": "colonelpanic8",
+        "repo": "freefall",
+        "rev": "8dda0c45006358a37c1e82007d6ed55d37a3d872",
+        "type": "github"
+      },
+      "original": {
+        "owner": "colonelpanic8",
+        "repo": "freefall",
         "type": "github"
       }
     },
@@ -1160,6 +1206,7 @@
         "dank-ai-usage": "dank-ai-usage",
         "dux-shell": "dux-shell",
         "flake-utils": "flake-utils_3",
+        "freefall": "freefall",
         "home-manager": "home-manager",
         "hypr-dynamic-cursors": "hypr-dynamic-cursors",
         "hypr-workspace-history": "hypr-workspace-history",
@@ -1190,6 +1237,23 @@
         "systems": "systems_6",
         "t3code": "t3code",
         "xdg-desktop-portal-hyprland": "xdg-desktop-portal-hyprland"
+      }
+    },
+    "rust-analyzer-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797280579,
+        "narHash": "sha256-dSILGK2xIBlcxz6ETFY9dkYHiMHvyygrciavTiy0yOw=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "ca7d021bfee9f497024afa5528c41350e1d415e0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
       }
     },
     "systems": {

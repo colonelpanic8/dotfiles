@@ -15,6 +15,13 @@
       flake = false;
     };
     t3code.url = "github:colonelpanic8/t3code/0f0408027fa9820e5b9df37f1d74743135339318";
+    freefall = {
+      url = "github:colonelpanic8/freefall";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-utils.follows = "flake-utils";
+      };
+    };
     dux-shell = {
       url = "github:colonelpanic8/dux-shell/assembled";
       inputs.nixpkgs.follows = "nixpkgs";

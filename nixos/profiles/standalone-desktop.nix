@@ -43,6 +43,11 @@
     });
   });
   t3Package = t3Base.overrideAttrs (_: {paths = [t3Unwrapped];});
+  freefallPackage = inputs.freefall.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  freefallDesktop = pkgs.runCommand "freefall-desktop-entry" {} ''
+    install -Dm644 ${inputs.freefall}/packaging/freefall.desktop "$out/share/applications/freefall.desktop"
+    install -Dm644 ${inputs.freefall}/packaging/freefall.svg "$out/share/icons/hicolor/scalable/apps/freefall.svg"
+  '';
   visorTmux = pkgs.writeShellScriptBin "visor-tmux" ''
     exec ${pkgs.bash}/bin/bash ${../../dotfiles/lib/bin/visor-tmux} "$@"
   '';
@@ -157,6 +162,8 @@ in {
         claudeDesktop
         inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.default
         t3Package
+        freefallPackage
+        freefallDesktop
       ]
       ++ (with pkgs; [
         adwaita-icon-theme
