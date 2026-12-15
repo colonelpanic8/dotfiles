@@ -285,11 +285,11 @@
     "homebrew-cask": {
       "flake": false,
       "locked": {
-        "lastModified": 1797272592,
-        "narHash": "sha256-LkwrVLEThNuV2FQAnhx1Pdbu5fffW5AjZ1IjujGoQrs=",
+        "lastModified": 1797280623,
+        "narHash": "sha256-u8jaFU5Z3zJIkVX913+SF1NxbKenV2BKEMzTFZv8bqY=",
         "owner": "homebrew",
         "repo": "homebrew-cask",
-        "rev": "2452895469f09901157b2665b915a16e7505bf0d",
+        "rev": "953f1e130613edc478bee804061a9da359a9d086",
         "type": "github"
       },
       "original": {
@@ -709,17 +709,17 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797019731,
-        "narHash": "sha256-bet0/qPW5TAkS4G7k5nT9ZmCzpS5R13fhkbDZTu9juk=",
+        "lastModified": 1797243281,
+        "narHash": "sha256-OsPsOIW6kMGFOdF8eHOe7bd3dQ7Fs7wqHPpvJDMPqyk=",
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "da12e7c7795c52ff729dd4f910f576210fa9bfa8",
+        "rev": "cb366f5b62c4fed09f0a4ba15950f9bc67d754c0",
         "type": "github"
       },
       "original": {
         "owner": "colonelpanic8",
         "repo": "t3code",
-        "rev": "da12e7c7795c52ff729dd4f910f576210fa9bfa8",
+        "rev": "cb366f5b62c4fed09f0a4ba15950f9bc67d754c0",
         "type": "github"
       }
     },
