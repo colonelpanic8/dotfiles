@@ -39,20 +39,24 @@
   # Discord >= 1.0.171 only loads bundled modules when build_info.json sets
   # disableUpdater and localModulesRoot. Drop once nixpkgs includes
   # NixOS/nixpkgs#596428 without losing commandLineArgs (NixOS/nixpkgs#598925).
-  discordPackage = discordWithArgs.override {
-    unwrappedDiscord = discordWithArgs.unwrappedDiscord.overrideAttrs (old: {
-      nativeBuildInputs = old.nativeBuildInputs ++ [pkgs.jq];
-      postInstall =
-        (old.postInstall or "")
-        + ''
-          for app in $out/opt/*/; do
-            jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
-              "$app/resources/build_info.json" > build_info.json
-            install -m444 build_info.json "$app/resources/build_info.json"
-          done
-        '';
-    });
-  };
+  discordPackage =
+    if discordWithArgs ? unwrappedDiscord
+    then
+      discordWithArgs.override {
+        unwrappedDiscord = discordWithArgs.unwrappedDiscord.overrideAttrs (old: {
+          nativeBuildInputs = old.nativeBuildInputs ++ [pkgs.jq];
+          postInstall =
+            (old.postInstall or "")
+            + ''
+              for app in $out/opt/*/; do
+                jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+                  "$app/resources/build_info.json" > build_info.json
+                install -m444 build_info.json "$app/resources/build_info.json"
+              done
+            '';
+        });
+      }
+    else discordWithArgs;
   discordWithXwaylandSocketRepair = pkgs.symlinkJoin {
     name = "discord-with-xwayland-socket-repair";
     paths = [discordPackage];
