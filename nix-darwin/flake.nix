@@ -246,7 +246,12 @@
 
       programs.zsh = {
         enable = true;
+        enableGlobalCompInit = false;
         enableSyntaxHighlighting = true;
+        # Keep the completion audit without blocking interactive shell startup.
+        interactiveShellInit = lib.mkAfter ''
+          autoload -Uz compinit && compinit -i
+        '';
       };
     };
     homebrewConfiguration = {

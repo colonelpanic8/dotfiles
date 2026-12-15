@@ -149,9 +149,8 @@ in {
         // multiplexerAliases;
       initContent = lib.mkMerge [
         (lib.mkOrder 550 ''
-          fpath+="${worktreeLibDir}/functions"
           for file in "${worktreeLibDir}/functions/"*(N); do
-            autoload "''${file##*/}"
+            autoload "$file"
           done
         '')
         ''
