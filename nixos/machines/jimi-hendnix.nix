@@ -134,7 +134,7 @@ in {
   myModules.ntfy.enable = true;
   myModules.nvidia.enable = true;
   myModules.hyprland.ultrawideRefreshRate = 99.98;
-  environment.systemPackages = [pkgs.telegram-desktop pkgs.wayvnc];
+  environment.systemPackages = [pkgs.telegram-desktop pkgs.vassal pkgs.wayvnc];
   security.pam.services.wayvnc = {};
 
   # Share the active Hyprland desktop only on this host's Tailscale address.
