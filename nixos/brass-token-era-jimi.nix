@@ -14,6 +14,7 @@
   # Where rocket-sense-jimi.nix's SNI map sends this name.
   tlsPort = 45446;
   antigravityAuthDir = "/home/imalison/.local/state/dominion/antigravity-auth";
+  antigravityConversationsDir = "/home/imalison/.gemini/antigravity-cli/conversations/brass-token-era";
 in {
   imports = [brassFlake.nixosModules.default];
 
@@ -64,6 +65,7 @@ in {
           models = ["gemini-*"];
           exclude = ["gemini-2*" "gemini-3*" "gemini-pro-*"];
           auth_dir = antigravityAuthDir;
+          conversations_dir = antigravityConversationsDir;
         }
       ];
       profiles = [
@@ -100,6 +102,7 @@ in {
           program = "antigravity";
           model = "gemini-4-neon-high";
           auth_dir = antigravityAuthDir;
+          conversations_dir = antigravityConversationsDir;
           description = "Gemini 4 Neon via playbook + MCP";
         }
         {
@@ -107,6 +110,7 @@ in {
           program = "antigravity";
           model = "gemini-4-hydrogen-high";
           auth_dir = antigravityAuthDir;
+          conversations_dir = antigravityConversationsDir;
           description = "Gemini 4 Hydrogen via playbook + MCP";
         }
       ];
