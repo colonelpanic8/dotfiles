@@ -49,6 +49,23 @@ in {
       claude = pkgs.claude-code;
       codex = pkgs.codex;
       antigravity = pkgs.antigravity-cli;
+      catalogs = [
+        {
+          program = "claude";
+          models = ["claude-*"];
+          exclude = ["claude-*-4-*" "claude-haiku-*"];
+        }
+        {
+          program = "codex";
+          exclude = ["gpt-5*" "gpt-4*" "gpt-3*" "o1*" "o3*" "o4*" "codex-*"];
+        }
+        {
+          program = "antigravity";
+          models = ["gemini-*"];
+          exclude = ["gemini-2*" "gemini-3*" "gemini-pro-*"];
+          auth_dir = antigravityAuthDir;
+        }
+      ];
       profiles = [
         {
           name = "Opus High";
@@ -56,6 +73,13 @@ in {
           model = "claude-opus-5-5";
           effort = "high";
           description = "Claude Opus via playbook + MCP";
+        }
+        {
+          name = "Fable High";
+          program = "claude";
+          model = "claude-fable-5-2";
+          effort = "high";
+          description = "Claude Fable via playbook + MCP";
         }
         {
           name = "Sonnet High";
