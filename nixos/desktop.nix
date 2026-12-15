@@ -37,6 +37,9 @@
       exec ${../dotfiles/lib/bin/desktop_dmenu} "$@"
     '';
   };
+  visorTmux = pkgs.writeShellScriptBin "visor-tmux" ''
+    exec ${pkgs.bash}/bin/bash ${../dotfiles/lib/bin/visor-tmux} "$@"
+  '';
   chromeCommandLineFlags = [
     "--disable-features=WaylandFractionalScaleV1"
   ];
@@ -373,6 +376,7 @@
             background-opacity = 0.82
             background-opacity-cells = true
             background-blur = false
+            initial-command = direct:${visorTmux}/bin/visor-tmux
           '';
         };
 
@@ -410,6 +414,7 @@
       (with pkgs; [
         desktopDmenu
         desktopShellUi
+        visorTmux
 
         # Lightweight personal desktop baseline.
         adwaita-icon-theme

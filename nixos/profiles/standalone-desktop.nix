@@ -43,6 +43,9 @@
     });
   });
   t3Package = t3Base.overrideAttrs (_: {paths = [t3Unwrapped];});
+  visorTmux = pkgs.writeShellScriptBin "visor-tmux" ''
+    exec ${pkgs.bash}/bin/bash ${../../dotfiles/lib/bin/visor-tmux} "$@"
+  '';
 in {
   imports = [
     # Hyprland's pinned inputs use a newer libc than this machine's base OS.
@@ -188,6 +191,7 @@ in {
         file-roller
         firefox
         ghostty
+        visorTmux
         gimp
         git-lfs
         google-chrome
@@ -275,6 +279,7 @@ in {
           title = dropdown
           gtk-single-instance = false
           window-decoration = none
+          initial-command = direct:${visorTmux}/bin/visor-tmux
         '';
       };
       # The T3 Code server that phones pair with over the tailnet; the firewall

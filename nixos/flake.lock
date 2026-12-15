@@ -1120,11 +1120,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797059576,
-        "narHash": "sha256-Y1LHMHqH03TVQtCftLlFFSwlN6nqdoSVYUu5Nx6513I=",
+        "lastModified": 1797295261,
+        "narHash": "sha256-ZUuFezk+38HUYi0bFQkEe8Lo1wed+DnpbzoEY8DnLY8=",
         "owner": "colonelpanic8",
         "repo": "ghostty-visor",
-        "rev": "6a84d8c1d8b4160d02ae11e788e6e188fce1fdab",
+        "rev": "987d09daa1c5afa79c4b889e3036c6d4ff154685",
         "type": "github"
       },
       "original": {
