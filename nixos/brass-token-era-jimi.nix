@@ -5,7 +5,7 @@
   ...
 }: let
   brassCheckout = "/home/imalison/projects/brass-token-era";
-  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=b08482f80244956f67e1a336f688a09e0a19be94";
+  brassFlake = builtins.getFlake "git+file://${brassCheckout}?rev=d37409a8d86d8009632090b737c028b4eebe5dc5";
   backendPort = 47318;
   httpsPort = 8446;
   tailnetHost = "jimi-hendnix.taileb3aad.ts.net";
@@ -57,7 +57,7 @@ in {
           exclude = ["claude-*-4-*" "claude-haiku-*"];
         }
         {
-          program = "codex";
+          program = "openai-responses";
           exclude = ["gpt-5*" "gpt-4*" "gpt-3*" "o1*" "o3*" "o4*" "codex-*"];
         }
         {
@@ -92,10 +92,10 @@ in {
         }
         {
           name = "Astra High";
-          program = "codex";
+          program = "openai-responses";
           model = "gpt-6.3-astra";
           effort = "high";
-          description = "Codex GPT-6.3-Astra via playbook + MCP";
+          description = "GPT-6.3-Astra via Brass tools and ChatGPT login";
         }
         {
           name = "Neon High";
