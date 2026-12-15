@@ -109,6 +109,7 @@ in {
   myModules.plasma.enable = true;
   myModules.nvidia.enable = true;
   myModules.gitea-runner.enable = true;
+  myModules.cache.monitorPeers = true;
   # Drain CI before restarting the runner to pick up a new package or config.
   systemd.services.gitea-runner-nix.restartIfChanged = false;
   myModules.railbird-k3s = {
@@ -168,26 +169,6 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."rocket-sense.duckdns.org" = {
-    enableACME = true;
-    forceSSL = true;
-    locations."= /privacy" = {
-      alias = ../rocket-sense-privacy.html;
-      extraConfig = ''
-        default_type text/html;
-      '';
-    };
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:30080";
-      proxyWebsockets = true;
-      extraConfig = ''
-        client_max_body_size 200m;
-        proxy_read_timeout 300s;
-        proxy_connect_timeout 75s;
-      '';
-    };
-  };
-
   # Open the standard Syncthing sync/discovery ports on the host firewall.
   # Note: you may still need router/NAT port-forwards for inbound access from the internet.
   services.syncthing.openDefaultPorts = true;
@@ -236,7 +217,7 @@ in {
 
   system.autoUpgrade = {
     enable = true;
-    dates = "hourly";
+    dates = "*-*-* 03:00:00";
   };
 
   system.stateVersion = "23.11";
