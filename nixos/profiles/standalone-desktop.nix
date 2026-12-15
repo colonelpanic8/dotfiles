@@ -316,6 +316,27 @@ in {
         };
         Install.WantedBy = ["default.target"];
       };
+      # remote-hyprland runs from boot and can leave Hyprland env vars and a
+      # Hyprland-bound xdg-desktop-portal in the user manager. Clear those when
+      # a physical Plasma Wayland session starts so KDE portals (e.g. Freefall
+      # ScreenCast/RemoteDesktop) bind to Plasma instead of the headless session.
+      systemd.user.services.plasma-clean-remote-hyprland-env = {
+        Unit = {
+          Description = "Reset stale remote-hyprland env and portals for KDE Plasma";
+          PartOf = ["plasma-workspace-wayland.target"];
+          After = ["plasma-kwin_wayland.service"];
+          Before = ["plasma-workspace.target"];
+        };
+        Service = {
+          Type = "oneshot";
+          ExecStart = pkgs.writeShellScript "plasma-clean-remote-hyprland-env" ''
+            ${pkgs.systemd}/bin/systemctl --user unset-environment HYPRLAND_INSTANCE_SIGNATURE SWAYSOCK || true
+            ${pkgs.systemd}/bin/systemctl --user stop xdg-desktop-portal-hyprland.service || true
+            ${pkgs.systemd}/bin/systemctl --user restart xdg-desktop-portal.service || true
+          '';
+        };
+        Install.WantedBy = ["plasma-workspace-wayland.target"];
+      };
       services.network-manager-applet.enable = true;
       services.blueman-applet.enable = true;
       services.hyprpolkitagent.enable = true;
