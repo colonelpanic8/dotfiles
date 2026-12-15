@@ -1089,6 +1089,32 @@
         "type": "github"
       }
     },
+    "freefall": {
+      "inputs": {
+        "fenix": [
+          "fenix"
+        ],
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797366335,
+        "narHash": "sha256-3DYzkciAtsz6nteckc7fL4XeRe/TRzu/dv8blWpGOVQ=",
+        "owner": "colonelpanic8",
+        "repo": "freefall",
+        "rev": "8dda0c45006358a37c1e82007d6ed55d37a3d872",
+        "type": "github"
+      },
+      "original": {
+        "owner": "colonelpanic8",
+        "repo": "freefall",
+        "type": "github"
+      }
+    },
     "ghostty-src": {
       "flake": false,
       "locked": {
@@ -3301,6 +3327,7 @@
         "eva": "eva",
         "fenix": "fenix_2",
         "flake-utils": "flake-utils_5",
+        "freefall": "freefall",
         "ghostty-visor": "ghostty-visor",
         "git-blame-rank": "git-blame-rank",
         "git-ignore-nix": "git-ignore-nix",
