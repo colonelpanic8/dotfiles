@@ -50,27 +50,20 @@ function M.setup(ctx)
     bind("SHIFT + F6", exec(voice_task_command .. " start --alternate"), desc("Start voice task for alternate AI provider"))
     bind("SHIFT + F6", exec(voice_task_command .. " stop"), desc("Send voice task to alternate AI provider", { release = true }))
     bind("F7", function()
+      local closed = false
       for _, window in ipairs(hl.get_windows()) do
         if window.class == "freefall-bar" or window.initial_class == "freefall-bar" then
           local selector = window_selector(window)
           if selector then
-            local active_workspace = hl.get_active_workspace()
-            if active_workspace and active_workspace.id
-              and (not window.workspace or window.workspace.id ~= active_workspace.id) then
-              dispatch(hl.dsp.window.move({
-                workspace = tostring(active_workspace.id),
-                follow = false,
-                window = selector,
-              }))
-            end
-            dispatch(hl.dsp.focus({ window = selector }))
-            dispatch(hl.dsp.window.bring_to_top())
-            return
+            dispatch(hl.dsp.window.close({ window = selector }))
+            closed = true
           end
         end
       end
-      hl.exec_cmd("freefall --mode linux --bar")
-    end, desc("Start or focus Freefall"))
+      if not closed then
+        hl.exec_cmd("freefall --mode linux --bar --mic --auto-connect")
+      end
+    end, desc("Toggle Freefall live voice session"))
     bind(hyper .. " + B", exec(voice_task_command .. " dictate-start"), desc("Start incremental hold-to-talk dictation"))
     bind(hyper .. " + B", exec(voice_task_command .. " stop"), desc("Stop and type hold-to-talk dictation", { release = true }))
     bind(hyper .. " + Escape", exec(voice_task_command .. " cancel"), desc("Cancel active dictation or voice task"))
