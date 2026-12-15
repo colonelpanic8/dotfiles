@@ -60,6 +60,7 @@
     "LC_TIME"
   ] (_: "en_US.UTF-8");
   services.desktopManager.gnome.enable = true;
+  services.displayManager.defaultSession = "plasma";
   services.printing.enable = true;
   security.rtkit.enable = true;
   services.pipewire = {

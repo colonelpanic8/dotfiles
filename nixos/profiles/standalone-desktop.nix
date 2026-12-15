@@ -120,7 +120,7 @@ in {
 
     services.displayManager.gdm.enable = lib.mkForce false;
     services.displayManager.sddm.enable = true;
-    services.displayManager.defaultSession = "hyprland-uwsm";
+    services.displayManager.defaultSession = lib.mkDefault "hyprland-uwsm";
     services.desktopManager.plasma6.enable = true;
     services.gnome.gnome-keyring.enable = true;
     programs.dconf.enable = true;
