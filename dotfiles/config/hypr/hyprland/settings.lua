@@ -449,6 +449,15 @@ function M.setup(ctx)
       no_shadow = true,
       xray = false,
     })
+    -- Freefall draws its own rounded panel on a transparent window.
+    hl.window_rule({
+      name = "freefall-bar",
+      match = { class = "^(freefall-bar)$" },
+      float = true,
+      decorate = false,
+      no_shadow = true,
+      no_blur = true,
+    })
     hl.layer_rule({
       name = "rofi-glass-layer",
       match = { namespace = "^(rofi)$" },
