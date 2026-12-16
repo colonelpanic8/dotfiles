@@ -272,19 +272,21 @@ code never arrives.
 ## Don't give up when an API path is blocked
 - A broken CLI login, an unauthorized MCP connector, or a missing API does not
   block the task. If a person could do it in a browser or desktop app, do it
-  with Chrome (claude-in-chrome) or computer-use. For example, create a
-  calendar event in the Google Calendar web UI when `gws` auth has expired.
+  with a browser integration or computer use. For example, create a calendar
+  event in the Google Calendar web UI when `gws` auth has expired.
 - Repair the broken integration too when that's cheap, but finish the
   task first. Hand back to the user only after the browser/desktop route
   has also failed, and say what you tried.
 
 ## Browser Automation
 
-- Codex agents outside Codex desktop (including T3 Code) use the
-  `claude-in-chrome` MCP server for Chrome access. It runs
-  `claude --claude-in-chrome-mcp` against the installed Claude in Chrome
-  extension and does not require Codex desktop to be running. Codex's bundled
-  Chrome tools require authorization supplied to desktop-managed sessions.
+- Prefer the current provider's direct Chrome plugin for browser tasks.
+  Use the OpenAI Chrome extension (ChatGPT Chrome) for Codex, including in
+  T3 Code, and Claude in Chrome for Claude. Check which Chrome connections
+  the provider exposes in the current session before falling back.
+- If the provider's Chrome plugin cannot complete the task, try another
+  connected Chrome integration. Use computer use for broader desktop
+  interaction or when browser integrations cannot complete the task.
 - The Claude in Chrome extension lives only in a dedicated Chrome profile
   (directory `~/.config/google-chrome/Claude`; launch it with
   `google-chrome-stable --profile-directory=Claude`). That keeps it clear of
@@ -292,9 +294,6 @@ code never arrives.
   agent tabs out of their tab group. The profile carries only the sign-ins
   made in it. When a site needs a login the profile lacks, have Ivan sign in
   there; don't move the extension to another profile.
-- Prefer using chrome plugins and skills for tasks that can be completed
-  entirely in a browser. Use computer-use tools when the task requires broader
-  desktop interaction or the Chrome plugin cannot complete it.
 - Claude in Chrome gives every session its own tab group and never removes
   it. Before your final response, close every tab in your session's group
   with `tabs_close_mcp` (closing the last tab removes the group), including
