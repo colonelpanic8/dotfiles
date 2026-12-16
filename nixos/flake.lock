@@ -2196,11 +2196,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795561845,
-        "narHash": "sha256-v+wpJyWCFgiNUefCNrSeVWJWMgiS7oMO93mFoKzW5qs=",
+        "lastModified": 1797407075,
+        "narHash": "sha256-BMYhziJFSfalk1DD3cUpmABKfiTib+VWzT5isMixrt4=",
         "owner": "colonelpanic8",
         "repo": "lastfm-edit",
-        "rev": "a687ec0a7671811fd8ebe9189a9da17528705f22",
+        "rev": "60259bacea3d09238afe0d4eb1caf6056ef1f109",
         "type": "github"
       },
       "original": {
