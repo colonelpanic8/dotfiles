@@ -134,6 +134,7 @@ in {
     settings.runner.capacity = lib.mkForce 1;
   };
   systemd.services.gitea-runner-nix.restartIfChanged = false;
+  systemd.services.gitea-runner-nix.serviceConfig.ExecPaths = ["/var/lib/gitea-runner"];
   myModules.nvidia.enable = true;
   myModules.electron.enable = true;
   myModules.wyoming.enable = false;
