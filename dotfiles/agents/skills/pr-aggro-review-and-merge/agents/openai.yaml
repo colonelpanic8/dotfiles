@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR Aggro Review and Merge"
+  short_description: "Adversarially vet, rework, push, and optionally merge a PR"
+  default_prompt: "Use $pr-aggro-review-and-merge to evaluate whether this PR should be accepted, do an aggressive adversarial review (re-architecting if appropriate), implement and push the changes to the PR branch, and merge if requested."
