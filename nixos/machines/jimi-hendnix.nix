@@ -205,7 +205,15 @@ in {
   boot.loader.systemd-boot.enable = true;
 
   hardware.nvidia.modesetting.enable = true;
-  hardware.nvidia.moduleParams.nvidia.NVreg_EnableResizableBar = 1;
+  hardware.nvidia.moduleParams.nvidia = {
+    NVreg_EnableResizableBar = 1;
+    # Desktop RTX 3090: stay in D0 instead of risking GSP runtime-D3 transitions.
+    NVreg_DynamicPowerManagement = 0;
+  };
+  # 620.85.02 hit an Xid 13 -> Xid 62 (PMU halt) -> Xid 120 (GSP misaligned load)
+  # wedge on its first boot here. Match ryzen-shine's new_feature branch (615.x),
+  # which has been Xid/GSP-crash-free on Linux 7.3.
+  hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.new_feature;
 
   # This also enables v4l2loopback
   programs.droidcam.enable = true;
