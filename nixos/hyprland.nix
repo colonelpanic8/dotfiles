@@ -52,6 +52,15 @@
   cleanupStaleGraphicalSession = pkgs.writeShellScript "cleanup-stale-graphical-session" ''
     set -u
 
+    # Pass --no-block from ExecStopPost: a blocking stop of a target the
+    # compositor unit is ordered after waits on that unit's own stop, which
+    # deadlocks until TimeoutStopSec and can leave `uwsm start` (the greetd
+    # session leader) waiting forever.
+    stop_args=()
+    if [[ "''${1:-}" == "--no-block" ]]; then
+      stop_args=(--no-block)
+    fi
+
     # Do not tear down another live graphical login. A compositor can outlive
     # its SDDM session when the display manager is restarted, though; in that
     # case it is stale and must not keep UWSM from starting the new session.
@@ -82,7 +91,7 @@
       graphical-session.target \
       graphical-session-pre.target \
       tray.target; do
-      ${pkgs.systemd}/bin/systemctl --user stop "$unit" 2>/dev/null || true
+      ${pkgs.systemd}/bin/systemctl --user stop "''${stop_args[@]}" "$unit" 2>/dev/null || true
     done
 
     ${pkgs.systemd}/bin/systemctl --user unset-environment \
@@ -617,7 +626,7 @@
 
           xdg.configFile."systemd/user/wayland-wm@hyprland.desktop.service.d/10-cleanup-stale-session.conf".text = ''
             [Service]
-            ExecStopPost=${cleanupStaleGraphicalSession}
+            ExecStopPost=${cleanupStaleGraphicalSession} --no-block
           '';
 
           # File chooser requests from early-started Electron apps go through
