@@ -32,11 +32,27 @@
             paths = [prev.gh];
             nativeBuildInputs = [final.makeShellWrapper];
             postBuild = ''
+              # Some callers (Paseo) drop XDG_RUNTIME_DIR. `gh auth token --user`
+              # reads that account from the keyring even with GH_TOKEN set, so
+              # answer `auth token` for github.com from the file directly.
               wrapProgramShell "$out/bin/gh" --run '
-                token_file="''${XDG_RUNTIME_DIR:-}/agenix/github-cli-token"
-                if [ -z "''${GH_TOKEN:-}" ] && [ -z "''${GITHUB_TOKEN:-}" ] && [ -n "''${XDG_RUNTIME_DIR:-}" ] && [ -r "$token_file" ]; then
+                token_file="''${XDG_RUNTIME_DIR:-/run/user/$(${final.coreutils}/bin/id -u)}/agenix/github-cli-token"
+                if [ -z "''${GH_TOKEN:-}" ] && [ -z "''${GITHUB_TOKEN:-}" ] && [ -r "$token_file" ]; then
                   GH_TOKEN="$(< "$token_file")"
                   export GH_TOKEN
+                  if [ "''${1:-}" = auth ] && [ "''${2:-}" = token ]; then
+                    host=github.com
+                    prev=
+                    for arg in "$@"; do
+                      case "$prev" in -h|--hostname) host=$arg ;; esac
+                      case "$arg" in --hostname=*) host=''${arg#--hostname=} ;; esac
+                      prev=$arg
+                    done
+                    if [ "$host" = github.com ]; then
+                      printf "%s\n" "$GH_TOKEN"
+                      exit 0
+                    fi
+                  fi
                 fi
                 unset token_file'
             '';
