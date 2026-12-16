@@ -13,6 +13,8 @@
       # client. Don't point GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE at it: that
       # variable expects user credentials and gws then fails every call with 401.
       age.secrets.gws-client-secret.file = ../../secrets/gws-client-secret.json.age;
+      # Read by the gh wrapper in ../../overlays.nix.
+      age.secrets.github-cli-token.file = ../../secrets/github-cli-token.age;
 
       systemd.user.services.import-gpg-key = {
         Unit = {

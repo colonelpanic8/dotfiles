@@ -22,6 +22,26 @@
         (import ../nix-shared/overlays)
         inputs.t3code.overlays.client
         inputs.google-messages-bridge.overlays.default
+        # Agents run gh before any graphical login, while the login keyring is
+        # locked. Each keyring lookup then fails an unlock prompt, and
+        # gnome-keyring leaks an fd per failure until greetd logins hang on it.
+        # Prefer the user's agenix token (users/imalison/secrets.nix) when present.
+        (final: prev: {
+          gh = final.symlinkJoin {
+            inherit (prev.gh) pname version meta;
+            paths = [prev.gh];
+            nativeBuildInputs = [final.makeShellWrapper];
+            postBuild = ''
+              wrapProgramShell "$out/bin/gh" --run '
+                token_file="''${XDG_RUNTIME_DIR:-}/agenix/github-cli-token"
+                if [ -z "''${GH_TOKEN:-}" ] && [ -z "''${GITHUB_TOKEN:-}" ] && [ -n "''${XDG_RUNTIME_DIR:-}" ] && [ -r "$token_file" ]; then
+                  GH_TOKEN="$(< "$token_file")"
+                  export GH_TOKEN
+                fi
+                unset token_file'
+            '';
+          };
+        })
         (final: prev: let
           unwrapped = prev.t3code.unwrapped;
           # Electron names its libsecret safe-storage key after productName, so the

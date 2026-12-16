@@ -39,6 +39,7 @@ in
     # This is safe to commit encrypted; default plaintext is "DISABLED".
     "tailscale-authkey.age".publicKeys = keys.sshClientKeys;
     "tailscale-authkey.alexanders-macbook-air.age".publicKeys = [keys.alexandersMacbookAirHostKey];
+    "github-cli-token.age".publicKeys = keys.agenixKeys;
     "github-cli-token.msi-elliott.age".publicKeys = [keys.msiElliottHostKey];
     "tailscale-authkey.msi-elliott.age".publicKeys = [keys.msiElliottHostKey];
     "imalison-password.marquee.age".publicKeys = keys.sshClientKeys ++ [keys.marqueeHostKey];
