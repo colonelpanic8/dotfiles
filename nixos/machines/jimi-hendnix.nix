@@ -226,7 +226,7 @@ in {
   boot.zfs.extraPools = ["tank"];
   boot.zfs.package = zfsDevBuild pkgs.callPackage {configFile = "user";};
   networking.hostId = "02ad6f98";
-  boot.kernelParams = ["zfs.zfs_arc_max=6442450944"];
+  boot.kernelParams = ["zfs.zfs_arc_max=4294967296"];
   services.zfs.autoScrub.enable = true;
 
   # Pool faults and failing-disk warnings go to the local ntfy (myModules.ntfy).
@@ -311,14 +311,24 @@ in {
     }
   ];
 
-  # Absorb swap traffic in RAM before touching either disk.
+  # Absorb swap traffic in RAM before touching either disk, without letting zram
+  # consume half of physical RAM under heavy shader/compile spikes.
   zramSwap = {
     enable = true;
     algorithm = "zstd";
+    memoryPercent = 25;
     priority = 100;
   };
   # A fault on compressed swap wants the one page, not eight read ahead.
-  boot.kernel.sysctl."vm.page-cluster" = 0;
+  # Keep proactive kswapd headroom and cap dirty writeback backlog so cgroup
+  # teardown and ZFS/ext4 flush don't stall kworkers in wb_wait_for_completion.
+  boot.kernel.sysctl = {
+    "vm.page-cluster" = 0;
+    "vm.watermark_scale_factor" = 200;
+    "vm.watermark_boost_factor" = 0;
+    "vm.dirty_background_bytes" = 67108864;
+    "vm.dirty_bytes" = 268435456;
+  };
 
   # A leaking agent test once spilled past T3 Code's RAM cap into all 44G of
   # swap and froze the machine without a single OOM kill. Cap the agents'
