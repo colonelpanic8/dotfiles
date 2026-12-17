@@ -409,7 +409,9 @@
             };
           RunAtLoad = true;
           KeepAlive = true;
-          ProcessType = "Background";
+          # The desktop and Tailnet clients wait on this daemon's HTTP and
+          # WebSocket responses. Background scheduling stalls them under load.
+          ProcessType = "Interactive";
           ThrottleInterval = 10;
           StandardOutPath = "${homeForUser user}/Library/Logs/t3code-daemon.log";
           StandardErrorPath = "${homeForUser user}/Library/Logs/t3code-daemon.err.log";
