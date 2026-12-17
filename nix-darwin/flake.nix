@@ -329,6 +329,19 @@
       ...
     }: let
       agentConfig = config.home-manager.users.${user}.launchd.agents.t3code-headless.config;
+      # T3 watches parent directories. Keep those watches off /nix/store
+      # even after resolving symlinks by copying the immutable JSON files.
+      settingsFiles = lib.filterAttrs (name: _: builtins.elem name [
+        "T3CODE_MANAGED_KEYBINDINGS_FILE"
+        "T3CODE_MANAGED_SETTINGS_FILE"
+        "T3CODE_SERVER_SHARED_SETTINGS_FILE"
+      ]) agentConfig.EnvironmentVariables;
+      settingsDir = pkgs.runCommand "t3code-daemon-settings" {} ''
+        mkdir -p "$out"
+        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: file:
+          "cp ${lib.escapeShellArg file} $out/${name}.json"
+        ) settingsFiles)}
+      '';
       tokenFile = config.age.secrets.${tokenSecret}.path;
       peerLinksFile = "${homeForUser user}/.local/state/t3code/managed-peer-links.json";
       writePeerLinks = import ../nix-shared/t3code-peer-links.nix {
@@ -382,6 +395,7 @@
           WorkingDirectory = homeForUser user;
           EnvironmentVariables =
             agentConfig.EnvironmentVariables
+            // lib.mapAttrs (name: _: "${settingsDir}/${name}.json") settingsFiles
             // {
               HOME = homeForUser user;
               USER = user;
