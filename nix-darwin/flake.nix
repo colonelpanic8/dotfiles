@@ -295,6 +295,7 @@
               greedy = false;
             }
             "spotify"
+            "visual-studio-code"
             "vlc"
           ]
           ++ extraCasks;
