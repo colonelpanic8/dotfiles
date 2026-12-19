@@ -5,9 +5,11 @@
 # entry to a throwaway age key, so credentials are only ever plaintext in this
 # process's memory.
 #
-# usage: mint-enrollment.sh [--fleet ivan|alex] [--ttl 36500d] [host...]
+# usage: mint-enrollment.sh [--fleet ivan|alex] [--ttl 36500d] [--merge] [host...]
 #        (default: Ivan's fleet, every host in it)
 # Hosts with reuseEnrollment keep their entry from the current encrypted bundle.
+# With --merge and explicit hosts, only those hosts are re-minted and all other
+# manifest hosts keep their existing unexpired entries from the current bundle.
 # Set T3CODE_FLEET_IDENTITY_FILE if the recipient key is not ~/.ssh/id_ed25519.
 set -euo pipefail
 
@@ -21,10 +23,12 @@ fleet=ivan
 # The server requires a finite TTL; a century means the enrollment never
 # lapses, and `t3 auth pairing revoke` still withdraws it.
 ttl=36500d
+merge=0
 while [ $# -gt 0 ]; do
   case $1 in
     --fleet) fleet=$2; shift 2 ;;
     --ttl) ttl=$2; shift 2 ;;
+    --merge) merge=1; shift ;;
     *) break ;;
   esac
 done
@@ -37,19 +41,33 @@ esac
 output="$root/nixos/secrets/$secret"
 
 manifest=$(nix eval --json -f "$root/nix-shared/$manifest_file")
-if [ $# -gt 0 ]; then
+declare -A mint_only=()
+if [ $# -gt 0 ] && [ "$merge" -eq 1 ]; then
+  for h in "$@"; do
+    jq -e --arg h "$h" '.[] | select(.label == $h)' <<<"$manifest" >/dev/null ||
+      { echo "$h is not in nix-shared/$manifest_file" >&2; exit 1; }
+    mint_only[$h]=1
+  done
+  mapfile -t hosts < <(jq -r '.[].label' <<<"$manifest")
+elif [ $# -gt 0 ]; then
   hosts=("$@")
 else
   mapfile -t hosts < <(jq -r '.[].label' <<<"$manifest")
 fi
 recipients=$(nix eval --json -f "$root/nixos/secrets/secrets.nix" "\"$secret\".publicKeys" | jq -r '.[]')
-wire_manifest=$(jq -c '{version: 1, environments: map(del(.reuseEnrollment))}' <<<"$manifest")
+wire_manifest=$(jq -c '{version: 1, environments: map(del(.reuseEnrollment, .sshUser))}' <<<"$manifest")
 
 declare -A retained=()
 for host in "${hosts[@]}"; do
   member=$(jq -ce --arg h "$host" '.[] | select(.label == $h)' <<<"$manifest") ||
     { echo "$host is not in nix-shared/$manifest_file" >&2; exit 1; }
-  if jq -e '.reuseEnrollment == true' <<<"$member" >/dev/null; then
+  keep=0
+  if [ "$merge" -eq 1 ] && [[ ! -v mint_only[$host] ]]; then
+    keep=1
+  elif jq -e '.reuseEnrollment == true' <<<"$member" >/dev/null; then
+    keep=1
+  fi
+  if [ "$keep" -eq 1 ]; then
     identity=${T3CODE_FLEET_IDENTITY_FILE:-"$HOME/.ssh/id_ed25519"}
     retained[$host]=$(age -d -i "$identity" "$output" | jq -ce --argjson member "$member" '
       [.environments[] | select(
@@ -98,10 +116,11 @@ for host in "${hosts[@]}"; do
     continue
   fi
   environment_id=$(jq -r --arg h "$host" '.[] | select(.label == $h) | .environmentId' <<<"$manifest")
+  host_ssh_user=$(jq -r --arg h "$host" --arg d "$ssh_user" '.[] | select(.label == $h) | .sshUser // $d' <<<"$manifest")
   ssh_host=$(jq -r --arg h "$host" '.[] | select(.label == $h) | .httpBaseUrl | capture("^[a-z]+://(?<h>[^:/]+)").h' <<<"$manifest")
   echo "minting on $host" >&2
   printf '%s\n%s\n' "$ephemeral" "$wire_manifest" |
-    ssh -o BatchMode=yes "$ssh_user@$ssh_host" \
+    ssh -o BatchMode=yes "$host_ssh_user@$ssh_host" \
       "ENVIRONMENT_ID=$(printf %q "$environment_id") LABEL=$(printf %q "$label") TTL=$(printf %q "$ttl") bash -c $(printf %q "$remote")" \
       >"$work/$host.age"
   # Older servers still export a single-anchor v1 document.
