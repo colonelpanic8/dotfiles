@@ -21,6 +21,16 @@ _: prev: let
         {inherit src version;}
         // prev.lib.optionalAttrs (release ? buildId) {
           passthru = old.passthru // {inherit (release) buildId;};
+        }
+        // prev.lib.optionalAttrs (name == "antigravity-hub") {
+          postInstall =
+            (old.postInstall or "")
+            + ''
+              hubDir="$out/share/antigravity"
+              if [ ! -e "$hubDir/antigravity" ] && [ -x "$hubDir/antigravity-app" ]; then
+                ln -s antigravity-app "$hubDir/antigravity"
+              fi
+            '';
         });
 in
   builtins.mapAttrs pin (prev.lib.filterAttrs forSystem releases)
