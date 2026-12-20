@@ -5,6 +5,10 @@
 }: let
   backendPort = 8221;
   httpsPort = 8222;
+  domain = "vault.colonelpanic8.duckdns.org";
+  lanAddress = "192.168.0.214";
+  # Where rocket-sense-jimi.nix's SNI map sends this name.
+  tlsPort = 45447;
   # Passkey login and PRF vault unlock (dani-garcia/vaultwarden#7784, based on 1.37.5).
   vaultwardenPasskeys = pkgs.vaultwarden.overrideAttrs (finalAttrs: _: {
     version = "1.37.5-pr7784";
@@ -40,7 +44,7 @@ in {
     backupDir = "/var/backup/vaultwarden";
     environmentFile = config.age.secrets.vaultwarden-environment-file.path;
     config = {
-      DOMAIN = "https://jimi-hendnix.taileb3aad.ts.net:${toString httpsPort}";
+      DOMAIN = "https://${domain}";
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = backendPort;
       SIGNUPS_ALLOWED = false;
@@ -61,5 +65,33 @@ in {
       Restart = "on-failure";
       RestartSec = "5s";
     };
+  };
+
+  services.nginx.virtualHosts.${domain} = {
+    enableACME = true;
+    forceSSL = true;
+    listen = [
+      {
+        addr = lanAddress;
+        port = 80;
+      }
+      {
+        addr = "127.0.0.1";
+        port = tlsPort;
+        ssl = true;
+        extraParameters = ["proxy_protocol"];
+      }
+    ];
+    extraConfig = ''
+      set_real_ip_from 127.0.0.1;
+      real_ip_header proxy_protocol;
+    '';
+    locations."/" = {
+      proxyPass = "http://127.0.0.1:${toString backendPort}";
+      proxyWebsockets = true;
+      extraConfig = "client_max_body_size 525m;";
+    };
+    # The admin panel is served only over tailscale serve.
+    locations."/admin".return = "404";
   };
 }

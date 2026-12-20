@@ -4,11 +4,13 @@ The personal Vaultwarden vault on jimi-hendnix and `~/.password-store` are
 maintained separately; nothing syncs them. Save a new or changed credential in
 both.
 
-`vaultwarden-bw` runs the Bitwarden CLI against the vault with a fresh
-session, on any machine with the password store. It logs in with the master
-password in `jimi-hendnix.taileb3aad.ts.net/vaultwarden`, keeps the CLI profile
-in a temporary directory under the user runtime directory, and logs out when
-the command exits.
+`vaultwarden-bw` runs the Bitwarden CLI against the vault at
+https://vault.colonelpanic8.duckdns.org with a fresh session, on any machine
+with the password store. It logs in with the master password in
+`jimi-hendnix.taileb3aad.ts.net/vaultwarden`, keeps the CLI profile in a
+temporary directory under the user runtime directory, and logs out when the
+command exits. The admin panel (`/admin`) is reachable only over the tailnet,
+at https://jimi-hendnix.taileb3aad.ts.net:8222/admin.
 
 ```sh
 vaultwarden-bw list items --search instagram

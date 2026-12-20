@@ -6,7 +6,7 @@
   ...
 }: let
   desktop = config.myModules.desktop.enable or false;
-  serverUrl = "https://jimi-hendnix.taileb3aad.ts.net:8222";
+  serverUrl = "https://vault.colonelpanic8.duckdns.org";
   bitwardenPasskey = pkgs.callPackage ../../packages/bitwarden-desktop-passkey {};
   bitwardenCli = pkgs.callPackage ../../packages/bitwarden-cli-vaultwarden {};
   # Unattended bw CLI for agents: logs in with the master password kept in pass.
