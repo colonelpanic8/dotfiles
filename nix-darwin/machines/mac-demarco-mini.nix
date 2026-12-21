@@ -26,7 +26,16 @@ in {
       "/etc/ssh/ssh_host_ed25519_key"
     ];
     secrets.gitea-runner-token.file = ../../nixos/secrets/gitea-runner-token.mac-demarco-mini.age;
+    # Headless Mini: log in at boot so Screen Sharing has a desktop to show.
+    # loginwindow reads this as a regular file, and requires FileVault off.
+    secrets.kcpassword = {
+      file = ../../nixos/secrets/kcpassword.mac-demarco-mini.age;
+      path = "/etc/kcpassword";
+      symlink = false;
+      mode = "0600";
+    };
   };
+  system.defaults.loginwindow.autoLoginUser = primaryUser;
   services.gitea-actions-runner = {
     user = "gitea-runner";
     instances.nix = {

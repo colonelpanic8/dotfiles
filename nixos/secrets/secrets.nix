@@ -19,6 +19,7 @@ in
     "gitea-runner-token.adele.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.railbird-sf.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
     "gitea-runner-token.mac-demarco-mini.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
+    "kcpassword.mac-demarco-mini.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
     "nextcloud-admin.age".publicKeys = keys.agenixKeys;
     "ryzen-shine-kubernetes-token.age".publicKeys = keys.agenixKeys;
