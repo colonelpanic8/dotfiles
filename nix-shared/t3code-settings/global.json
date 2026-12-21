@@ -555,6 +555,21 @@
           "runOnWorktreeCreate": false
         }
       ]
+    },
+    "9f67fd84-0711-4cc7-90e1-77a5e193f043": {
+      "mcpServers": {
+        "dominion_lab": {
+          "enabled": true,
+          "transport": {
+            "type": "stdio",
+            "command": "/home/imalison/.local/bin/dominion-lab",
+            "args": [
+              "mcp"
+            ],
+            "env": []
+          }
+        }
+      }
     }
   },
   "projectSettingsFolded": true,
