@@ -1,5 +1,5 @@
 {
-  "text": "Use Astra for orchestration and design. Mix Gemini 4 Neon, Claude Fable and Claude Opus for suitable worker and consultation tasks. Use Neon for asset discovery.",
-  "set_at": "2026-12-14T02:07:43-08:00",
-  "expires_at": "2026-12-21T02:07:43-08:00"
+  "text": "Use Claude Opus 5.5 agents by default, especially for straightforward, well-scoped implementation. Reserve Astra for design, orchestration, and particularly complicated work.",
+  "set_at": "2026-12-20T21:51:30-08:00",
+  "expires_at": "2026-12-27T21:51:30-08:00"
 }
