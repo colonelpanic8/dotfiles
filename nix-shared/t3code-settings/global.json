@@ -13,16 +13,8 @@
       "model": "gpt-6.1-terra"
     },
     {
-      "provider": "codex",
-      "model": "gpt-6.2-astra"
-    },
-    {
       "provider": "antigravity",
       "model": "gemini-4-hydrogen"
-    },
-    {
-      "provider": "antigravity",
-      "model": "gemini-4-neon"
     },
     {
       "provider": "codex",
@@ -31,8 +23,272 @@
     {
       "provider": "codex_alex",
       "model": "gpt-6-luna"
+    },
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra"
+    },
+    {
+      "provider": "antigravity",
+      "model": "gemini-4-neon"
     }
   ],
+  "projectScriptOverrides": {
+    "mcp:4c6543ca-9de9-455a-9534-95c275e60c51": [
+      {
+        "id": "live-inspection",
+        "name": "Open 3D model in Pan mode",
+        "command": "if curl -fsSI --connect-timeout 2 --max-time 4 'http://100.90.1.42:58029/reports/three.html?case=case1&view=surface&leg=O3&frame=89&drag=pan' >/dev/null; then xdg-open 'http://100.90.1.42:58029/reports/three.html?case=case1&view=surface&leg=O3&frame=89&drag=pan'; else direnv exec . python -c 'from pathlib import Path; import webbrowser; webbrowser.open(Path(\"reports/three.html\").resolve().as_uri()+\"?case=case1&view=surface&leg=O3&frame=89&drag=pan\")'; fi",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "overview",
+        "name": "Review site inputs",
+        "command": "direnv exec . just overview",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "map",
+        "name": "Build bathymetry map",
+        "command": "direnv exec . just map",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "check",
+        "name": "Run checks",
+        "command": "direnv exec . just check",
+        "icon": "test",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "doctor",
+        "name": "Check modeling tools",
+        "command": "direnv exec . just doctor",
+        "icon": "configure",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "open-survey",
+        "name": "Open bay model in Blender",
+        "command": "direnv exec . just open-survey",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "open-waterline",
+        "name": "Open waterline animation",
+        "command": "direnv exec . just open-waterline",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "weather",
+        "name": "Build weather comparison",
+        "command": "direnv exec . just weather",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "simulate",
+        "name": "Run five MoorDyn scenarios",
+        "command": "direnv exec . just simulate",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "replay",
+        "name": "Build interactive replay",
+        "command": "direnv exec . just replay",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "verify-blender",
+        "name": "Verify all four Blender files",
+        "command": "direnv exec . just verify-blender",
+        "icon": "test",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "validate",
+        "name": "Check numerical sensitivity",
+        "command": "direnv exec . just validate",
+        "icon": "test",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "register",
+        "name": "Prepare a field register",
+        "command": "direnv exec . just register",
+        "icon": "configure",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "build",
+        "name": "Refresh survey, weather and regular cases",
+        "command": "direnv exec . just build",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "open-irregular",
+        "name": "Open irregular waves in Blender",
+        "command": "direnv exec . just open-irregular",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "transect",
+        "name": "Run SWAN across the bay",
+        "command": "direnv exec . just transect",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "irregular",
+        "name": "Simulate 12 directional seas",
+        "command": "direnv exec . just irregular",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "waves",
+        "name": "Build wave cross-section",
+        "command": "direnv exec . just waves",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "scenarios",
+        "name": "Compare weather from a CSV",
+        "command": "direnv exec . just scenarios",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "loads",
+        "name": "Build the 30-minute load viewer",
+        "command": "direnv exec . just loads",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "longrun",
+        "name": "Run twelve half-hour simulations",
+        "command": "direnv exec . just longrun",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "peaks",
+        "name": "Recreate all peak intervals",
+        "command": "direnv exec . just peaks",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "clearance",
+        "name": "Build the freeboard viewer",
+        "command": "direnv exec . just clearance",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "freeboard",
+        "name": "Rerun vertical motion tests",
+        "command": "direnv exec . just freeboard",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "limits",
+        "name": "Find first load crossings",
+        "command": "direnv exec . just limits",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "screening",
+        "name": "Build the limiting scenarios page",
+        "command": "direnv exec . just screening",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "crossings",
+        "name": "Recreate the paired 3D replays",
+        "command": "direnv exec . just crossings",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "open-heave",
+        "name": "Open underwater inspection in Blender",
+        "command": "direnv exec . just open-heave",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "combined",
+        "name": "Render the combined film",
+        "command": "direnv exec . just combined",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "verify-movies",
+        "name": "Check all four films",
+        "command": "direnv exec . just verify-movies",
+        "icon": "test",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "open-three",
+        "name": "Open 3D model with layers",
+        "command": "direnv exec . just open-three",
+        "icon": "play",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "three",
+        "name": "Package Three.js viewer",
+        "command": "direnv exec . just three",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "export-three",
+        "name": "Export Blender rig to Three.js",
+        "command": "direnv exec . just export-three",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "verify-three",
+        "name": "Check Blender joints in Three.js",
+        "command": "direnv exec . just verify-three",
+        "icon": "test",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "movie-cutaway",
+        "name": "Render moving bridle cutaway",
+        "command": "direnv exec . just movie-cutaway",
+        "icon": "build",
+        "runOnWorktreeCreate": false
+      },
+      {
+        "id": "test-camera",
+        "name": "Test mouse and touch controls",
+        "command": "nix run .#check-viewer",
+        "icon": "test",
+        "runOnWorktreeCreate": false
+      }
+    ]
+  },
   "defaultModelSelection": {
     "instanceId": "claudeAgent",
     "model": "claude-opus-5-5",
@@ -43,11 +299,269 @@
       }
     ]
   },
+  "projectSettingsOverrides": {
+    "mcp:4c6543ca-9de9-455a-9534-95c275e60c51": {
+      "defaultProjectScripts": [
+        {
+          "id": "live-inspection",
+          "name": "Open 3D model in Pan mode",
+          "command": "if curl -fsSI --connect-timeout 2 --max-time 4 'http://100.90.1.42:58029/reports/three.html?case=case1&view=surface&leg=O3&frame=89&drag=pan' >/dev/null; then xdg-open 'http://100.90.1.42:58029/reports/three.html?case=case1&view=surface&leg=O3&frame=89&drag=pan'; else direnv exec . python -c 'from pathlib import Path; import webbrowser; webbrowser.open(Path(\"reports/three.html\").resolve().as_uri()+\"?case=case1&view=surface&leg=O3&frame=89&drag=pan\")'; fi",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "overview",
+          "name": "Review site inputs",
+          "command": "direnv exec . just overview",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "map",
+          "name": "Build bathymetry map",
+          "command": "direnv exec . just map",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "check",
+          "name": "Run checks",
+          "command": "direnv exec . just check",
+          "icon": "test",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "doctor",
+          "name": "Check modeling tools",
+          "command": "direnv exec . just doctor",
+          "icon": "configure",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "open-survey",
+          "name": "Open bay model in Blender",
+          "command": "direnv exec . just open-survey",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "open-waterline",
+          "name": "Open waterline animation",
+          "command": "direnv exec . just open-waterline",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "weather",
+          "name": "Build weather comparison",
+          "command": "direnv exec . just weather",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "simulate",
+          "name": "Run five MoorDyn scenarios",
+          "command": "direnv exec . just simulate",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "replay",
+          "name": "Build interactive replay",
+          "command": "direnv exec . just replay",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "verify-blender",
+          "name": "Verify all four Blender files",
+          "command": "direnv exec . just verify-blender",
+          "icon": "test",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "validate",
+          "name": "Check numerical sensitivity",
+          "command": "direnv exec . just validate",
+          "icon": "test",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "register",
+          "name": "Prepare a field register",
+          "command": "direnv exec . just register",
+          "icon": "configure",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "build",
+          "name": "Refresh survey, weather and regular cases",
+          "command": "direnv exec . just build",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "open-irregular",
+          "name": "Open irregular waves in Blender",
+          "command": "direnv exec . just open-irregular",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "transect",
+          "name": "Run SWAN across the bay",
+          "command": "direnv exec . just transect",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "irregular",
+          "name": "Simulate 12 directional seas",
+          "command": "direnv exec . just irregular",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "waves",
+          "name": "Build wave cross-section",
+          "command": "direnv exec . just waves",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "scenarios",
+          "name": "Compare weather from a CSV",
+          "command": "direnv exec . just scenarios",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "loads",
+          "name": "Build the 30-minute load viewer",
+          "command": "direnv exec . just loads",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "longrun",
+          "name": "Run twelve half-hour simulations",
+          "command": "direnv exec . just longrun",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "peaks",
+          "name": "Recreate all peak intervals",
+          "command": "direnv exec . just peaks",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "clearance",
+          "name": "Build the freeboard viewer",
+          "command": "direnv exec . just clearance",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "freeboard",
+          "name": "Rerun vertical motion tests",
+          "command": "direnv exec . just freeboard",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "limits",
+          "name": "Find first load crossings",
+          "command": "direnv exec . just limits",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "screening",
+          "name": "Build the limiting scenarios page",
+          "command": "direnv exec . just screening",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "crossings",
+          "name": "Recreate the paired 3D replays",
+          "command": "direnv exec . just crossings",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "open-heave",
+          "name": "Open underwater inspection in Blender",
+          "command": "direnv exec . just open-heave",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "combined",
+          "name": "Render the combined film",
+          "command": "direnv exec . just combined",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "verify-movies",
+          "name": "Check all four films",
+          "command": "direnv exec . just verify-movies",
+          "icon": "test",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "open-three",
+          "name": "Open 3D model with layers",
+          "command": "direnv exec . just open-three",
+          "icon": "play",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "three",
+          "name": "Package Three.js viewer",
+          "command": "direnv exec . just three",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "export-three",
+          "name": "Export Blender rig to Three.js",
+          "command": "direnv exec . just export-three",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "verify-three",
+          "name": "Check Blender joints in Three.js",
+          "command": "direnv exec . just verify-three",
+          "icon": "test",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "movie-cutaway",
+          "name": "Render moving bridle cutaway",
+          "command": "direnv exec . just movie-cutaway",
+          "icon": "build",
+          "runOnWorktreeCreate": false
+        },
+        {
+          "id": "test-camera",
+          "name": "Test mouse and touch controls",
+          "command": "nix run .#check-viewer",
+          "icon": "test",
+          "runOnWorktreeCreate": false
+        }
+      ]
+    }
+  },
   "projectSettingsFolded": true,
   "providerDisplayNamesMigrated": true,
   "githubStarPromptDismissed": true,
   "sidebarAutoSettleAfterDays": null,
+  "threadGroupsEnabled": true,
   "sidebarAutoSettleOnMerge": false,
-  "addProjectBaseDirectory": "~/projects",
-  "threadGroupsEnabled": true
+  "addProjectBaseDirectory": "~/projects"
 }
