@@ -81,15 +81,27 @@ play_text() {
 
   local url="http://${KOKORO_HOST}:${KOKORO_PORT}/v1/audio/speech"
 
+  local preview
+  preview="$(printf '%s' "${text:0:400}" | tr -s '[:space:]' ' ')"
+
   # setsid puts the pipeline in its own session/process group so we can kill the
-  # whole thing (curl + ffplay) by group id later. curl streams the audio so
-  # playback starts before the full clip is synthesized.
+  # whole thing (curl + ffplay + popup) by group id later. curl streams the audio
+  # so playback starts before the full clip is synthesized. The popup's Stop
+  # button signals this same process group.
   setsid bash -c '
+    popup_pid=""
+    if [[ -z "${KOKORO_NO_POPUP:-}" ]] && command -v kokoro_speak_popup >/dev/null 2>&1; then
+      kokoro_speak_popup --text "$3" &
+      popup_pid=$!
+    fi
     curl -sS -N -X POST "$1" \
       -H "Content-Type: application/json" \
       --data-raw "$2" \
     | ffplay -nodisp -autoexit -loglevel quiet -i pipe:0
-  ' _ "$url" "$payload" >/dev/null 2>&1 &
+    if [[ -n "$popup_pid" ]]; then
+      kill "$popup_pid" 2>/dev/null || true
+    fi
+  ' _ "$url" "$payload" "$preview" >/dev/null 2>&1 &
 
   echo "$!" > "$pidfile"
 }

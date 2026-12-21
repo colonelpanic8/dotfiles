@@ -104,6 +104,7 @@
           crosspaste = final.callPackage ./packages/crosspaste {};
           elegant-grub2-theme = final.callPackage ./packages/elegant-grub2-theme {};
           kef = final.callPackage ./packages/kef {};
+          kokoro-speak-popup = final.callPackage ./packages/kokoro-speak-popup {};
           pykefcontrol = final.python3Packages.callPackage ./packages/pykefcontrol {};
           roborock-control = final.callPackage ./packages/roborock-control {};
           agent-device = final.callPackage ./packages/agent-device {};

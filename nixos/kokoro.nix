@@ -2,9 +2,12 @@
   config,
   lib,
   makeEnable,
+  pkgs,
   ...
 }:
 makeEnable config "myModules.kokoro" false {
+  environment.systemPackages = [pkgs.kokoro-speak-popup];
+
   # OpenAI-compatible TTS server (POST /v1/audio/speech) backed by Kokoro-82M.
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers.kokoro = {

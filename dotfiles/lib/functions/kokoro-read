@@ -14,8 +14,11 @@ function kokoro-read {
 cat > "$script_file" <<'PY'
 import argparse
 import json
+import os
 import queue
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -159,7 +162,11 @@ def stream_document(args, text: str) -> int:
                 pass
 
     if player_proc is not None:
-        return player_proc.wait()
+        try:
+            return player_proc.wait()
+        except KeyboardInterrupt:
+            player_proc.terminate()
+            raise
     return 0
 
 
@@ -226,6 +233,28 @@ def read_chunked(args, text: str) -> int:
     return 0
 
 
+def start_popup(text: str) -> subprocess.Popen | None:
+    """Floating Stop button (kokoro_speak_popup); Stop sends us SIGTERM."""
+    if os.environ.get("KOKORO_NO_POPUP") or not os.environ.get("WAYLAND_DISPLAY"):
+        return None
+    popup = shutil.which("kokoro_speak_popup")
+    if not popup:
+        return None
+    try:
+        return subprocess.Popen(
+            [popup, "--text", " ".join(text[:400].split()), "--target-pid", str(os.getpid())],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+
+
+def interrupt(*_args) -> None:
+    raise KeyboardInterrupt
+
+
 def read_input(path: str | None) -> str:
     if path:
         if len(path) > MAX_FILE_PATH_CHARS:
@@ -290,9 +319,17 @@ def main() -> int:
         print("No text to synthesize.", file=sys.stderr)
         return 1
 
-    if args.chunked:
-        return read_chunked(args, normalized)
-    return stream_document(args, normalized)
+    signal.signal(signal.SIGTERM, interrupt)
+    popup = None if args.player == "none" else start_popup(normalized)
+    try:
+        if args.chunked:
+            return read_chunked(args, normalized)
+        return stream_document(args, normalized)
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        if popup is not None:
+            popup.terminate()
 
 
 if __name__ == "__main__":
