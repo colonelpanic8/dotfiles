@@ -8,7 +8,6 @@
 in {
   networking.hostName = "mac-demarco-mini";
   myUsers.imalison.level = "full";
-  myUsers.kat.enable = true;
   imports = [
     ../auto-upgrade.nix
     ../persistent-desktop.nix
