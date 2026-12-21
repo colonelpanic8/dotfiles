@@ -46,6 +46,11 @@ in {
         host = {
           workdir_parent = "/var/lib/gitea-runner/action-cache-dir";
         };
+        # Poll slowly so faster-polling Mac runners usually claim macOS jobs first.
+        runner = {
+          fetch_interval = "30s";
+          fetch_interval_max = "30s";
+        };
       };
       hostPackages = with pkgs; [
         bash
