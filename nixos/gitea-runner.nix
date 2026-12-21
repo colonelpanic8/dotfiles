@@ -73,6 +73,8 @@ makeEnable config "myModules.gitea-runner" false {
     };
     serviceConfig = {
       PrivateTmp = false;
+      # systemd owns the dir so DynamicUser's idmapped state ownership holds.
+      StateDirectory = ["gitea-runner/tmp"];
       # Host-label jobs run inside this unit's cgroup. Four concurrent jobs
       # once filled all RAM and swap on railbird-sf; cap them so a runaway job
       # is OOM-killed here instead of taking the machine down.
@@ -82,7 +84,9 @@ makeEnable config "myModules.gitea-runner" false {
     };
   };
   systemd.tmpfiles.rules = [
-    "d /var/lib/private/gitea-runner/tmp 0750 gitea-runner gitea-runner 2d"
+    # Age-based cleanup only: setting an owner here writes the static uid to
+    # disk, which the idmapped DynamicUser mount then shows as nobody.
+    "e /var/lib/private/gitea-runner/tmp - - - 2d"
   ];
   users.groups.gitea-runner = {};
   users.users.gitea-runner = {
