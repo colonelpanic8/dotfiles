@@ -36,7 +36,13 @@ Use these as hypotheses, not substitutes for a current snapshot.
 
 ## Host `ryzen-shine` (1.8T single ext4 root; `/nix/store` is a same-device bind mount)
 
-- After the Dec 9, 2026 cleanup restored 241 GiB free, a single new `~/projects/dominion-arena/target` used 60.7 GiB within seven hours (30.9 GiB in debug dependencies, 27.3 GiB incremental). Fresh Railbird Vision and RMK targets used another 28 GiB. The centralized Cargo cache was much smaller. Check project-local targets and `~/.t3/worktrees` even when `CARGO_BUILD_BUILD_DIR` is set. The installed cargo-sweep timer omits the latter and allows a two-day age window.
+- Check both `target` and `~/.cargo/build` for Dominion Arena, including
+  worktrees. On Dec 10 the main checkout held 60.7 GiB in `target`. Within
+  a day of cleanup its central Cargo directory held 87.3 GiB, including
+  43.2 GiB in `debug/incremental` and 37.1 GiB in `debug/deps`. ELF
+  `.debug_*` sections accounted for 25.5 GiB of 27.6 GiB in executables
+  there. The six-hour sweep allows two days of inactivity and has no size
+  limit. An active workspace can fill the drive between successful sweeps.
 - Large overlooked allocations in the same audit: 19.5 GiB of abandoned Nix sandboxes in `/nix/var/nix/builds`, 30.8 GiB in `/tmp/marquee-vm-build/builder.qcow2`, and 36.4 GiB in two unattached anonymous Docker registry volumes. All predated the Dec 9 cleanup. Check exact Docker volume contents and provenance before proposing volume removal. The VM directory also held a separate image export and a Git checkout.
 - The Dec 10 store snapshot held 442.5 GiB physically. Following only runtime
   references from the current and booted systems gave 124.8 GiB logical.

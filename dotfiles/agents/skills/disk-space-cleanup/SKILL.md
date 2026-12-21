@@ -189,6 +189,29 @@ Machine-specific note:
   delete only verified profile directories. Centralized intermediate shards
   can contain only `debug/{build,incremental}` with a `.cargo-build-lock`.
   They may have no `deps` or `.fingerprint` directory.
+- If an apparent orphan has only relative paths in its library dep-info,
+  check integration test `debug/deps/*.d` files for an absolute workspace path.
+  On `ryzen-shine`, `official_lifecycle-*.d` identified 7.9 GiB left by a
+  removed Dominion Arena worktree. Check the path against live Cargo metadata
+  and recheck recent writes and process references before removal.
+- Size each central shard and its local target together in one `du -sxB1`
+  call. Railbird Vision's two targets measured 7 GiB separately but added
+  only 2.8 GiB after counting the shards. When clearing a busy project's
+  cache, wait for an idle gap, check process references and take nonblocking
+  exclusive locks on the existing Cargo build and artifact lock files.
+  Keep the lock files in place while moving verified build directories
+  aside on the same filesystem. Release the locks before removing the moved
+  directories so a new build can start safely. When rechecking `/proc`
+  after acquiring the locks, exclude only the cleanup process's own lock
+  descriptors. They otherwise look like live references to every shard.
+- Check both file mtime and ctime when sizing idle centralized Cargo caches.
+  Sum allocated blocks for files with one hard link to get a conservative
+  reclaim estimate. Profile directories containing `.cargo-build-lock`
+  can exist at the shard root or one level below a target triple. On
+  `ryzen-shine` on Dec 16, clearing outputs from 36 shards idle for at
+  least six hours reclaimed 230 GiB in `df`, against 222 GiB of unshared
+  file blocks in the preflight. Four recently written shards, including
+  the 94 GiB largest shard, stayed in place.
 
 ## Step 4: Investigation with `ncdu` and `du`
 
@@ -403,6 +426,11 @@ Machine-specific heavy hitters seen in practice:
 - 2026-07-29 abandoned-git-tempfile pattern (highest-yield find of that run): `~/projects/nixpkgs/.git/objects` was 40G against only 6.36 GiB of real packs. `git count-objects -vH` reported `garbage: 3288 / size-garbage: 33.05 GiB` — abandoned `.git/objects/pack/tmp_pack_*` files left behind by interrupted fetches/repacks over months. Always run `git count-objects -vH` on any repo whose `.git` dwarfs its worktree; git names the waste itself. Check `ps` for a live `git` fetch/gc and the newest `tmp_pack_*` mtime before clearing, since an in-flight fetch legitimately owns one. Some `tmp_pack_*` files are mode `-r--------`, so `rm` needs `-f` or a prior `chmod`. A scan of every other repo under `~/projects` found this pattern essentially unique to nixpkgs (t3code had a single 0.1G stray), so scan broadly but expect one offender. Validated removal: `find .git/objects/pack -maxdepth 1 -name 'tmp_pack_*' -delete` reclaimed **33.8 GiB** in seconds and left the repo intact (`garbage: 0`, all 9,581,748 objects still `in-pack`, `git rev-parse HEAD` and `git status` fine). This is far cheaper than `git gc`, which would repack 9.5M objects to remove data git already classifies as garbage — prefer the targeted delete.
 - 2026-07-29 counterexample worth remembering: a large `.git` is not automatically waste. `~/projects/railbird/.git` is 6.7G but reports `garbage: 0` with 6.42 GiB of legitimate packs across only 54,745 objects — i.e. large binary blobs committed to history, nothing to reclaim. Run `git count-objects -vH` to tell the two cases apart instead of assuming; the `in-pack` vs `size-pack` ratio is the tell (tiny object count + huge pack = real blobs, not garbage).
 - 2026-07-29 `/tmp` caveat that overrides the "ephemeral scratch" assumption: descriptively-named `/tmp` dirs can be full git checkouts holding the only copy of real work. `t3-integ`, `t3-integ2`, and `t3-4506-compat` each contained a nested `.git` with **staged and untracked source changes and no remote at all** (`git remote get-url origin` empty), so deletion would have been unrecoverable. Always run `find <dir> -maxdepth 3 -name .git` on each `/tmp` candidate and then `git status --porcelain` plus `git remote get-url origin` on every hit — the registered-worktree scan (`git worktree list --porcelain | grep ^worktree /tmp`) does NOT catch these, because standalone clones are not worktrees of anything.
+- On `ryzen-shine`, `/tmp` also held a 31 GiB Marquee VM disk beside its
+  keys and about 21 GiB of reproducible Cargo outputs inside Dominion Arena
+  smoke-test directories. Inspect for VM and test state before clearing a
+  scratch directory. Cargo outputs can be identified by `CACHEDIR.TAG` and
+  the build or artifact lock in each profile directory.
 - 2026-07-29 validated safe `/tmp` subset on this machine: `metro-cache`, `node-compile-cache`, a stray `tmp.*/app-release.apk`, and 4078 `nix-shell.*` dirs (no `.git` in any) together reclaimed 1.5 GiB. The `nix-shell.*` dirs are individually tiny but a handful reach ~100M each.
 - 2026-07-29 hard-link accounting reminder: `safe_ncdu top` reported railbird-mobile at 49.3 GiB and t3code at 38.4 GiB where `du -x` said 27G and 15G. The gap is pnpm/node_modules hard links. Trust `du -x` (or measured `df` deltas) for *reclaimable* space and treat ncdu's apparent sizes as an upper bound only.
 - 2026-07-29 agent-worktree accumulation recheck: `.worktrees` dominated every large JS/Python repo — railbird-mobile 22G/5, t3code 14G/41, org-agenda-api 5.8G/1, railbird 2.3G/26. Also on this machine: `railbird/.venv` 7.1G, `railbird/.git` 6.7G, `influence-sensitivity/.lake` 6.9G + `.elan` 2.6G (Lean toolchain/build, regenerable). Preserve `subtr-actor-mechanics/ml` (9.3G) and `data` (1.2G) — those are ML datasets/checkpoints, not build output.
