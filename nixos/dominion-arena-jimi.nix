@@ -142,6 +142,18 @@ in {
             effort = "high";
           }
           {
+            name = "Opus 5.6 API High";
+            program = "anthropic";
+            model = "claude-opus-5-6";
+            effort = "high";
+          }
+          {
+            name = "Sonnet 5.6 API High";
+            program = "anthropic";
+            model = "claude-sonnet-5-6";
+            effort = "high";
+          }
+          {
             name = "Fable API High";
             program = "anthropic";
             model = "claude-fable-5-2";

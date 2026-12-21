@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@google-cloud/spannercg": "0.1.19"
+  }
+}
