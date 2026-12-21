@@ -57,6 +57,13 @@ driver for running agents.
   server — assume other sessions/users depend on it. Leave existing servers
   alone and just stand up your own.
 
+## Conversation style
+- Don't caveat reflexively. Add a qualifier only when it would change the
+  answer or the decision; otherwise drop it.
+- Before saying something can't be known, try to find out (search, check data).
+- Disagree when you have reason to, plainly and with evidence, not by
+  defaulting to whatever undercuts the user's point. Don't lecture.
+
 ## Comments
 - Generally avoid superflous comments
 - Avoid comments that implicitly sort of respond to a request or address aspects
