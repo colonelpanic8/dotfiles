@@ -1,5 +1,6 @@
 {
   bitwarden-desktop,
+  electron_43,
   fetchFromGitHub,
   fetchNpmDeps,
   lib,
@@ -25,7 +26,12 @@
       exec ${python}/bin/python3 -I ${./passkey-helper.py} --pinentry ${lib.getExe' pinentry-qt "pinentry"} "$@"
     '';
   };
-  app = bitwarden-desktop.overrideAttrs (final: old: {
+  # The pinned passkey fork still declares Electron 43 in package.json.
+  desktop = bitwarden-desktop.override (args:
+    lib.optionalAttrs (args ? electron_45) {
+      electron_45 = electron_43;
+    });
+  app = desktop.overrideAttrs (final: old: {
     version = "${version}-passkey";
     src = clientsSrc;
     npmDeps = fetchNpmDeps {

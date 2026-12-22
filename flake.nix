@@ -9,7 +9,7 @@
     codex-cli-nix.url = "github:sadjow/codex-cli-nix/f9eefb1b70318cf8f4a5925d1fd5ceb2dddb0f51";
     codex-desktop-linux.url = "github:ilysenko/codex-desktop-linux/f9b973bc03ea60fc971bd227948541fe84bce635";
     claude-desktop.url = "github:aaddrick/claude-desktop-debian/503165188dc96a166327dca2d1e8c04c5ac36c3c";
-    claude-code-nix.url = "github:sadjow/claude-code-nix/4ce701aac994817823a05576fa3eb0ab06406e2f";
+    claude-code-nix.url = "github:sadjow/claude-code-nix/1654b9fecfa837b7162cb2c0508f84a1e083d713";
     computer-use-linux = {
       url = "github:agent-sh/computer-use-linux/ab17e476319bf42662138751a81a8125cee54255";
       flake = false;
