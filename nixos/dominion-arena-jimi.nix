@@ -114,6 +114,11 @@ in {
             url = "https://github.com/colonelpanic8/dominion-playbook/commit/ae1a8e185dbe3f5c433afa9934d122585e02b99a.patch";
             hash = "sha256-piZUPu3mUac/w6/mdDp1Ei3r7tOVxtXjwA1qhq16AK4=";
           })
+          # The coach-series skill, for coached series.
+          (pkgs.fetchurl {
+            url = "https://github.com/colonelpanic8/dominion-playbook/commit/582b51969afcea1423a5dfd9534d15e15f6a9d89.patch";
+            hash = "sha256-zHWhZyWVX1EUa/Vieut7Df+WYpT3f+4Okxo+jBC0l1s=";
+          })
         ];
       };
       # TGG Search reads the game it plays from the server's snapshot.
