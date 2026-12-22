@@ -73,27 +73,67 @@
                 --label "Chromium Safe Storage" xdg:schema "$schema" application "T3 Code (Beta)" || true
             fi
           '';
+          mkClient = {
+            preWrap ? "",
+          }:
+            final.symlinkJoin {
+              pname = "t3code-client";
+              inherit (unwrapped) version meta;
+              paths = [unwrapped];
+              nativeBuildInputs = [final.makeBinaryWrapper final.makeShellWrapper];
+              postBuild =
+                preWrap
+                + ''
+                  for program in "$out/bin"/*; do
+                    wrapProgramBinary "$program" \
+                      --prefix PATH : "${final.lib.makeBinPath [final.codex final.gh final.git]}"
+                  done
+                  mv "$out/bin/t3code-desktop" \
+                    "$out/bin/.t3code-desktop-client-unwrapped"
+                  makeShellWrapper "$out/bin/.t3code-desktop-client-unwrapped" \
+                    "$out/bin/t3code-desktop" \
+                    --run ${adoptLegacySafeStorageKey} \
+                    --add-flags "--password-store=gnome-libsecret" \
+                    --add-flags "--backend-mode=client-only"
+                '';
+              passthru = {inherit unwrapped;};
+            };
         in {
-          t3code = final.symlinkJoin {
-            pname = "t3code-client";
-            inherit (unwrapped) version meta;
-            paths = [unwrapped];
-            nativeBuildInputs = [final.makeBinaryWrapper final.makeShellWrapper];
-            postBuild = ''
-              for program in "$out/bin"/*; do
-                wrapProgramBinary "$program" \
-                  --prefix PATH : "${final.lib.makeBinPath [final.codex final.gh final.git]}"
-              done
-              mv "$out/bin/t3code-desktop" \
-                "$out/bin/.t3code-desktop-client-unwrapped"
-              makeShellWrapper "$out/bin/.t3code-desktop-client-unwrapped" \
-                "$out/bin/t3code-desktop" \
-                --run ${adoptLegacySafeStorageKey} \
-                --add-flags "--password-store=gnome-libsecret" \
-                --add-flags "--backend-mode=client-only"
+          t3code = mkClient {};
+
+          # T3 Code pins its own nixpkgs. When its glibc is older than the one the
+          # system's Mesa needs, Mesa fails to load and hybrid laptops fall back to
+          # NVIDIA, whose VRAM buffers abort an Intel-rendered Hyprland. Run the
+          # desktop on the system's Electron. Separate from t3code so the server
+          # does not depend on it.
+          t3code-desktop = let
+            pinnedElectron = inputs.t3code.inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}.electron_44;
+            # Same name as the pinned package: the path is patched in place.
+            systemElectron = final.runCommand pinnedElectron.name {} ''
+              mkdir -p "$out/bin"
+              ln -s ${final.lib.getExe final.electron_44} "$out/bin/electron"
             '';
-            passthru = {inherit unwrapped;};
-          };
+            launcher = final.replaceDirectDependencies {
+              drv = final.runCommand "t3code-desktop-launcher" {} ''
+                install -Dm755 ${unwrapped}/bin/t3code-desktop "$out/bin/t3code-desktop"
+              '';
+              replacements = [
+                {
+                  oldDependency = pinnedElectron;
+                  newDependency = systemElectron;
+                }
+              ];
+            };
+          in
+            mkClient {
+              preWrap = ''
+                grep -qF ${systemElectron}/bin/electron ${launcher}/bin/t3code-desktop || {
+                  echo "t3code-desktop no longer launches the pinned electron_44" >&2
+                  exit 1
+                }
+                ln -sf ${launcher}/bin/t3code-desktop "$out/bin/t3code-desktop"
+              '';
+            };
         })
         # Use fast-moving agent tools from dedicated flakes.
         (final: prev: {

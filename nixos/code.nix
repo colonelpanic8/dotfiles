@@ -104,7 +104,7 @@
           programs.t3code-client = {
             enable = true;
             # The overlaid client already passes --backend-mode=client-only.
-            package = pkgs.t3code;
+            package = pkgs.t3code-desktop;
             managedConnectionsFile = "/home/imalison/.config/t3code/managed-connections.json";
             settings.environmentGroups = import ../nix-shared/t3code-environment-groups.nix;
             # A client-only desktop has no primary environment to take

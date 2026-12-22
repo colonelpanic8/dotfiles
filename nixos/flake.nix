@@ -447,6 +447,9 @@
     codex-desktop-linux = {
       # Fork carrying the external-browser-access feature (openai/codex#57641).
       url = "github:colonelpanic8/codex-desktop-linux/external-browser-access";
+      # An older glibc than the system Mesa's breaks its GL and crashes Hyprland;
+      # see t3code-desktop in overlays.nix.
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     eva = {
