@@ -544,7 +544,7 @@ Machine-specific heavy hitters seen in practice:
   - Two `~/.cargo/build` shards idle 49h (17G `df`), then four idle Rust targets in `~/projects/{dominion-arena,freefall}` and their `~/.t3/worktrees` copies (10.4G).
   - Deleting 17 of 23 system generations (kept booted 1001 + newest five) and one `sudo nix-store --gc`: 4,333 paths, 22.0 GiB, about 10 minutes. `--print-dead` was 0 beforehand, so generations were the only Nix lever.
   - `uv cache clean`: 4.7 GiB, which matched the `-links 1` estimate (4.6 GiB of an 18G cache). `go clean -modcache` took `~/go/pkg` (5.9G). nixpkgs `tmp_pack_*` garbage was only 233M here.
-  - Biggest consumer, left for the user: `~/projects/dominion-zero/runs`, 185G across 85 run dirs, untouched since Dec 11. The checkout has no `.git`, so nothing else holds this data. Next: `~/projects/railbird` (`.venv` 7.2G, `.git` 6.8G), `subtr-actor-mechanics` (10.7G, ML data), `~/google-drive` (12.8G).
+  - Biggest consumer: `~/projects/dominion-zero/runs`, 185G across 85 run dirs, untouched since Dec 11 and not in git. The user approved deleting it the next day (no writes in 7 days, no `/proc` refs); `/` went from 129G to 310G free (66%). Next: `~/projects/railbird` (`.venv` 7.2G, `.git` 6.8G), `subtr-actor-mechanics` (10.7G, ML data), `~/google-drive` (12.8G).
 
 ## Step 5: `/nix/store` Deep Dive
 
