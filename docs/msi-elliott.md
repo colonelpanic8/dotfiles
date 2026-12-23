@@ -52,6 +52,14 @@ groups or copy another person's credentials to resolve an authentication error.
 Its GitHub CLI token and Tailscale auth key are agenix secrets encrypted only to
 this host's SSH key.
 
+The T3 Code desktop signs in to the local server with
+`t3code-client-session.msi-elliott.age`, a session issued here with
+`t3 auth session issue --ttl 36500d` and encrypted to this host and Ivan's keys.
+It reaches `alexanders-macbook-air` with
+`t3code-client-session.alexanders-macbook-air.msi-elliott.age`, a copy of
+`t3code-managed-access-token.alexanders-macbook-air.age`; update both when that
+token rotates.
+
 See [Backup SSH for msi-elliott](msi-elliott-backup-access.md) for the Upterm
 relay that works without Tailscale.
 

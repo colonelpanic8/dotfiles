@@ -6,7 +6,14 @@
   pkgs,
   modulesPath,
   ...
-}: {
+}: let
+  # Hosts in Alex's fleet whose tokens this machine holds.
+  t3TokenSecrets = {
+    msi-elliott = "t3code-client-session.msi-elliott";
+    alexanders-macbook-air = "t3code-client-session.alexanders-macbook-air.msi-elliott";
+  };
+  t3Connections = lib.filter (member: t3TokenSecrets ? ${member.label}) (import ../../nix-shared/t3code-fleet.alex.nix);
+in {
   imports = [
     (modulesPath + "/installer/scan/not-detected.nix")
     inputs.agenix.nixosModules.default
@@ -139,10 +146,28 @@
     authKeySecret = ../secrets/tailscale-authkey.msi-elliott.age;
   };
   age.identityPaths = lib.mkForce ["/etc/ssh/ssh_host_ed25519_key"];
-  age.secrets.github-cli-token = {
-    file = ../secrets/github-cli-token.msi-elliott.age;
-    owner = "alex";
-    mode = "0400";
+  age.secrets =
+    {
+      github-cli-token = {
+        file = ../secrets/github-cli-token.msi-elliott.age;
+        owner = "alex";
+        mode = "0400";
+      };
+    }
+    // lib.genAttrs (lib.attrValues t3TokenSecrets) (name: {
+      file = ../secrets + "/${name}.age";
+      owner = "alex";
+      mode = "0400";
+    });
+  # Read by the T3 Code desktop, which connects to these hosts without pairing.
+  environment.etc."t3code/managed-connections.json".text = builtins.toJSON {
+    version = 1;
+    connections =
+      map (member: {
+        inherit (member) environmentId label httpBaseUrl wsBaseUrl;
+        token."$file" = config.age.secrets.${t3TokenSecrets.${member.label}}.path;
+      })
+      t3Connections;
   };
   # SSH sessions must not depend on an unlocked graphical-session keyring.
   environment.systemPackages = [

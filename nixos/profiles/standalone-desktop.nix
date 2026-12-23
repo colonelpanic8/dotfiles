@@ -43,6 +43,14 @@
     });
   });
   t3Package = t3Base.overrideAttrs (_: {paths = [t3Unwrapped];});
+  # Plasma would otherwise select KWallet, which nothing unlocks here; the client
+  # then silently drops its saved connections.
+  t3Desktop = lib.hiPrio (pkgs.writeShellScriptBin "t3code-desktop" ''
+    if [ -z "''${T3CODE_MANAGED_CONNECTIONS_FILE:-}" ] && [ -r /etc/t3code/managed-connections.json ]; then
+      export T3CODE_MANAGED_CONNECTIONS_FILE=/etc/t3code/managed-connections.json
+    fi
+    exec ${t3Package}/bin/t3code-desktop --password-store=gnome-libsecret "$@"
+  '');
   freefallPackage = inputs.freefall.packages.${pkgs.stdenv.hostPlatform.system}.default;
   visorTmux = pkgs.writeShellScriptBin "visor-tmux" ''
     exec ${pkgs.bash}/bin/bash ${../../dotfiles/lib/bin/visor-tmux} "$@"
@@ -158,6 +166,7 @@ in {
         claudeDesktop
         inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.default
         t3Package
+        t3Desktop
         freefallPackage
       ]
       ++ (with pkgs; [

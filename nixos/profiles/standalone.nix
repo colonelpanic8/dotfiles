@@ -70,12 +70,12 @@ in {
     {
       assertion = lib.all (
         name:
-          builtins.elem name ["tailscale-authkey" "github-cli-token"]
+          (builtins.elem name ["tailscale-authkey" "github-cli-token"] || lib.hasPrefix "t3code-client-session." name)
           && !(builtins.elem (config.myModules.tailscale.enrollment or null) [null "ivan"])
           && (name != "tailscale-authkey" || config.age.secrets.${name}.file == config.myModules.tailscale.enrollmentProfiles.${config.myModules.tailscale.enrollment}.authKeySecret)
           && lib.hasSuffix ".${config.networking.hostName}.age" (toString config.age.secrets.${name}.file)
       ) (builtins.attrNames (config.age.secrets or {}));
-      message = "The standalone profile permits only its own host-scoped Tailscale and GitHub credentials, never workstation secrets.";
+      message = "The standalone profile permits only its own host-scoped Tailscale, GitHub, and T3 Code credentials, never workstation secrets.";
     }
   ];
 }
