@@ -243,7 +243,10 @@ class GcpSource:
         self._pubsub = make(info, scopes=["https://www.googleapis.com/auth/pubsub"])
         self._read_only = lambda: make(
             info,
-            scopes=["https://www.googleapis.com/auth/cloud-platform.read-only"],
+            scopes=[
+                "https://www.googleapis.com/auth/logging.read",
+                "https://www.googleapis.com/auth/monitoring.read",
+            ],
         )
 
     def read_only_token(self) -> str:
