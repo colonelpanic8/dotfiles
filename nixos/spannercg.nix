@@ -12,6 +12,28 @@ in {
   environment.systemPackages = [spannercg];
   virtualisation.docker.enable = true;
 
+  # Refresh the repos each user has added with spannercg-repo.
+  systemd.user.services.spannercg-refresh = {
+    description = "Sync SpannerCG graphs with their default branches";
+    unitConfig.ConditionDirectoryNotEmpty = "%S/spannercg/repos";
+    path = [spannercg pkgs.git pkgs.jq pkgs.openssh pkgs.util-linux];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe pkgs.bash} ${config.dotfiles-worktree}/dotfiles/lib/bin/spannercg-repo refresh";
+      Nice = 10;
+      IOSchedulingClass = "idle";
+    };
+  };
+  systemd.user.timers.spannercg-refresh = {
+    description = "Sync SpannerCG graphs every 15 minutes";
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnStartupSec = "5min";
+      OnUnitInactiveSec = "15min";
+      RandomizedDelaySec = "2min";
+    };
+  };
+
   # Manage the Docker container directly so hosts whose oci-containers backend
   # is podman (e.g. kokoro/cua on ryzen-shine) are not disrupted.
   systemd.services.docker-spannercg-omni = {

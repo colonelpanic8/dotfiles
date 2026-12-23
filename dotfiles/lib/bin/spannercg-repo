@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# Manage the repos in this machine's SpannerCG graph.
+#
+#   spannercg-repo add <checkout|git-url> [--no-source] [--exclude GLOB]...
+#   spannercg-repo refresh [repo-id]
+#   spannercg-repo remove <repo-id>
+#   spannercg-repo list
+#
+# Each added repo has a blobless clone of its remote default branch under
+# $XDG_STATE_HOME/spannercg/repos. Those clones are the set `refresh` keeps
+# current, so graphs never contain a working checkout's uncommitted changes.
+
+set -euo pipefail
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/spannercg"
+repos="$state/repos"
+max_sync_files=1000
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=15}"
+
+log() { printf '%s\n' "$*" >&2; }
+die() {
+    log "spannercg-repo: $*"
+    exit 1
+}
+usage() {
+    sed -n '4,7s/^# *//p' "$0" >&2
+    exit 2
+}
+
+lock() {
+    mkdir -p "$repos"
+    exec 9>"$state/lock"
+    flock -w "${1:-1800}" 9 || die "another run holds $state/lock"
+}
+
+valid_id() {
+    [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)+$ ]]
+}
+
+# owner/name from an scp-style or scheme:// git URL
+repo_id() {
+    local path="$1"
+    if [[ "$path" == *://* ]]; then
+        path="${path#*://}"
+        path="${path#*/}"
+    else
+        path="${path#*:}"
+    fi
+    path="${path%/}"
+    path="${path%.git}"
+    printf '%s\n' "${path#/}"
+}
+
+catalog() { spannercg repos --json; }
+
+indexed_sha() {
+    jq -r --arg id "$1" '.[] | select(.repoId == $id) | .headSha // "unknown"'
+}
+
+managed_ids() {
+    [[ -d "$repos" ]] || return 0
+    find "$repos" -name .git -type d -prune -printf '%P\n' | sed 's|/\.git$||' | sort
+}
+
+# Run `spannercg index|sync` for a managed clone with its remembered settings.
+publish() {
+    local verb="$1" id="$2" source_flag=--store-source
+    [[ "$(git -C "$repos/$id" config spannercg.storeSource)" == false ]] &&
+        source_flag=--no-store-source
+    (cd "$repos/$id" && SPANNERCG_REGISTRY_REPO_ID="$id" \
+        spannercg "$verb" --no-local-state "$source_flag" 9>&-)
+}
+
+drop() { (cd "$repos/$1" && spannercg drop-repo --yes "$1" 9>&-); }
+
+# Bring the graph from commit $2 (empty if not indexed) to the clone's HEAD.
+# sync refuses to leave the old commit's history and overflows its stack on very
+# large deltas (seen at 5000 files), so both cases rebuild.
+update() {
+    local id="$1" have="$2" dir="$repos/$1" reason="" changed
+    if [[ -z "$have" ]]; then
+        publish index "$id"
+        return
+    fi
+    if ! git -C "$dir" merge-base --is-ancestor "$have" HEAD 2>/dev/null; then
+        reason="${have:0:8} is not in the default branch's history"
+    else
+        changed="$(git -C "$dir" diff --name-only --no-renames "$have" HEAD | wc -l)"
+        ((changed <= max_sync_files)) || reason="$changed files changed"
+    fi
+    if [[ -n "$reason" ]]; then
+        log "$id: $reason; rebuilding"
+        drop "$id" && publish index "$id"
+    else
+        publish sync "$id"
+    fi
+}
+
+add() {
+    local target="" store=true url id dir known excludes=()
+    while (($#)); do
+        case "$1" in
+            --no-source) store=false ;;
+            --exclude)
+                [[ $# -ge 2 ]] || usage
+                excludes+=("$2")
+                shift
+                ;;
+            -*) usage ;;
+            *)
+                [[ -z "$target" ]] || usage
+                target="$1"
+                ;;
+        esac
+        shift
+    done
+    [[ -n "$target" ]] || usage
+
+    if [[ -d "$target" ]]; then
+        url="$(git -C "$target" remote get-url origin)" || die "$target has no origin remote"
+    else
+        url="$target"
+    fi
+    id="$(repo_id "$url")"
+    valid_id "$id" || die "cannot derive owner/name from $url"
+    dir="$repos/$id"
+
+    lock
+    [[ ! -e "$dir" ]] || die "$id is already managed; use refresh or remove"
+    known="$(catalog)" || die "cannot read the SpannerCG catalog"
+    known="$(indexed_sha "$id" <<<"$known")"
+
+    git clone --quiet --filter=blob:none --single-branch "$url" "$dir.partial" || {
+        rm -rf "$dir.partial"
+        die "cannot clone $url"
+    }
+    git -C "$dir.partial" config spannercg.storeSource "$store"
+    (cd "$dir.partial" && spannercg census --yes) || {
+        rm -rf "$dir.partial"
+        die "census failed for $id"
+    }
+    if ((${#excludes[@]})); then
+        local config="$dir.partial/spannercg.json"
+        [[ -s "$config" ]] || echo '{}' >"$config"
+        jq '.exclude = ((.exclude // []) + $ARGS.positional | unique)' \
+            "$config" --args "${excludes[@]}" >"$config.new"
+        mv "$config.new" "$config"
+    fi
+    mv "$dir.partial" "$dir"
+
+    if ! update "$id" "$known"; then
+        rm -rf "$dir"
+        die "indexing $id failed"
+    fi
+    log "$id: added"
+}
+
+refresh() {
+    local only="${1:-}" known id dir have want failed=0
+    [[ -z "$only" || -d "$repos/$only/.git" ]] || die "$only is not managed"
+    lock
+    known="$(catalog)" || die "cannot read the SpannerCG catalog"
+    while read -r id; do
+        [[ -n "$id" && ( -z "$only" || "$id" == "$only" ) ]] || continue
+        dir="$repos/$id"
+        have="$(indexed_sha "$id" <<<"$known")"
+        # Fetching HEAD follows a renamed default branch.
+        if ! git -C "$dir" fetch --quiet origin HEAD </dev/null; then
+            log "$id: fetch failed"
+            failed=1
+            continue
+        fi
+        want="$(git -C "$dir" rev-parse FETCH_HEAD)"
+        if [[ "$have" == "$want" ]]; then
+            log "$id: current at ${want:0:8}"
+            continue
+        fi
+        if git -C "$dir" reset --quiet --hard "$want" && update "$id" "$have" </dev/null; then
+            have="${have:0:8}"
+            log "$id: ${have:-new} -> ${want:0:8}"
+        else
+            log "$id: sync failed"
+            failed=1
+        fi
+    done < <(managed_ids)
+    return "$failed"
+}
+
+remove() {
+    local id="$1"
+    valid_id "$id" || die "invalid repo id: $id"
+    [[ -d "$repos/$id/.git" ]] || die "$id is not managed"
+    lock
+    drop "$id" || die "could not drop $id"
+    rm -rf "${repos:?}/$id"
+    rmdir --ignore-fail-on-non-empty "$(dirname "$repos/$id")"
+    log "$id: removed"
+}
+
+list() {
+    local known id ids
+    known="$(catalog)" || die "cannot read the SpannerCG catalog"
+    mapfile -t ids < <(managed_ids)
+    jq -r '.[] | .repoId as $id | [$id, (.headSha // "")[0:8], .updatedAt[0:16],
+        (if ($ARGS.positional | index($id)) then "refreshed" else "snapshot" end)] | @tsv' \
+        --args "${ids[@]}" <<<"$known" | sort | column -t
+    for id in "${ids[@]}"; do
+        [[ -n "$(indexed_sha "$id" <<<"$known")" ]] || echo "$id  missing from the catalog"
+    done
+}
+
+cmd="${1:-}"
+shift || true
+case "$cmd" in
+    add) add "$@" ;;
+    refresh) [[ $# -le 1 ]] || usage; refresh "$@" ;;
+    remove) [[ $# -eq 1 ]] || usage; remove "$1" ;;
+    list) [[ $# -eq 0 ]] || usage; list ;;
+    *) usage ;;
+esac
