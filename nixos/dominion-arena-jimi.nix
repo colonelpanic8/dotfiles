@@ -77,10 +77,15 @@ in {
       # nginx is the only client: it names the real one in X-Forwarded-For.
       trust_proxy = true;
       agent_seats_per_day = 0;
-      # Pai Sho's account: its bots may play the server's agents, one game at a time.
+      # These accounts' bots may play the server's agents. Each account and its bots
+      # together have one such game at a time. Mastermind is Pai Sho's.
       agent_limits = [
         {
           player = "Mastermind";
+          games_at_once = 1;
+        }
+        {
+          player = "dominaite";
           games_at_once = 1;
         }
       ];
