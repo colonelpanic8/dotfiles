@@ -596,5 +596,20 @@
         "value": "standard"
       }
     ]
+  },
+  "mcpServers": {
+    "spannercg": {
+      "enabled": false,
+      "transport": {
+        "type": "stdio",
+        "command": "/run/current-system/sw/bin/spannercg",
+        "args": [
+          "serve",
+          "--mcp",
+          "--no-watch"
+        ],
+        "env": []
+      }
+    }
   }
 }
