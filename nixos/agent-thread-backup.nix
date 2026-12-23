@@ -11,9 +11,15 @@
     runtimeInputs = with pkgs; [openssh python3 zstd];
     text = ''exec python3 -I ${./agent-threads/index.py} "$@"'';
   };
+  agentThreadsStore = pkgs.writeShellApplication {
+    name = "agent-threads-store";
+    runtimeInputs = with pkgs; [python3 zstd];
+    text = ''exec python3 -I ${./agent-threads/store.py} "$@"'';
+  };
   agentThreadBackup = pkgs.writeShellApplication {
     name = "agent-thread-backup";
-    runtimeInputs = with pkgs; [agentThreadsIndex bash coreutils findutils openssh python3 rsync zstd];
+    runtimeInputs = with pkgs; [agentThreadsIndex agentThreadsStore bash coreutils findutils gnugrep openssh python3 rsync zstd];
+    runtimeEnv.AGENT_THREAD_PREPARE = "${./agent-threads/prepare.py}";
     text = builtins.readFile ./agent-threads/backup.sh;
   };
   hostArgs = map (name: "${name}=${fleet.sshTargets.${name} or name}") fleet.hosts;

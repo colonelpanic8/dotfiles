@@ -1,11 +1,11 @@
-"""Build a uniform SQLite index of agent threads from agent-thread-backup's mirror.
+"""Build a uniform SQLite index of agent threads from agent-thread-backup's store.
 
 Usage:
   agent-threads-index build [--root DIR] [--legacy DIR]
   agent-threads-index resolve-repos NAME TARGET [--root DIR]
   agent-threads-index repos [--root DIR]
 
-`build` parses every host's mirror into ROOT/index.sqlite. `resolve-repos`
+`build` parses every host's store into ROOT/index.sqlite. `resolve-repos`
 asks a host's git which repository each recorded cwd belongs to and appends
 the answers to ROOT/NAME/repo-map.jsonl, so they survive the worktree being
 deleted. `repos` recomputes the repo columns without reparsing transcripts.
@@ -177,7 +177,7 @@ class Thread(dict):
         self.messages = [(ts, r, author if r == "user" and a == "human" else a, t) for ts, r, a, t in self.messages]
 
 
-def parse_claude(path):
+def parse_claude(path, sidechain=False):
     t = Thread(provider="claude", native_id=os.path.basename(path).split(".")[0], source=path, has_transcript=1)
     assistant = {}
     for d in records(path):
@@ -187,7 +187,7 @@ def parse_claude(path):
             if title and (typ == "custom-title" or not t["title"]):
                 t["title"] = title
             continue
-        if typ not in ("user", "assistant") or d.get("isSidechain"):
+        if typ not in ("user", "assistant") or bool(d.get("isSidechain")) != sidechain:
             continue
         t["cwd"] = t["cwd"] or d.get("cwd")
         t["branch"] = t["branch"] or d.get("gitBranch")
@@ -306,21 +306,24 @@ class Host:
     def __init__(self, root, name, legacy):
         self.name = name
         self.dir = os.path.join(root, name)
-        self.home = os.path.join(self.dir, "home")
+        self.home = os.path.join(self.dir, "text")
         self.legacy = os.path.join(legacy, "raw", name) if legacy else None
         self.natives = {}  # native_id -> path
         self.claims = set()
 
     def scan_natives(self):
-        for path in glob.glob(f"{self.home}/.claude*/projects/*/*.jsonl"):
-            self.natives.setdefault(os.path.basename(path)[:-6], ("claude", path))
-        for path in glob.glob(f"{self.home}/.codex*/*sessions/**/rollout-*.jsonl*", recursive=True):
+        def offer(sid, kind, path):
+            # Moving or archiving a session can leave a shorter copy behind.
+            prev = self.natives.get(sid)
+            if not prev or os.path.getsize(path) > os.path.getsize(prev[1]):
+                self.natives[sid] = (kind, path)
+
+        for path in glob.glob(f"{self.home}/.claude*/projects/*/*.jsonl.zst"):
+            offer(os.path.basename(path).removesuffix(".jsonl.zst"), "claude", path)
+        for path in glob.glob(f"{self.home}/.codex*/*sessions/**/rollout-*.jsonl.zst", recursive=True):
             m = UUID.search(os.path.basename(path)) or re.search(r"[0-9a-f]{8}-[0-9a-f-]{27,}", os.path.basename(path))
             if m:
-                prev = self.natives.get(m.group(0))
-                # Prefer the uncompressed rollout if Codex left both.
-                if not prev or prev[1].endswith(".zst"):
-                    self.natives[m.group(0)] = ("codex", path)
+                offer(m.group(0), "codex", path)
 
     def parse_native(self, sid, provider_hint=None):
         hit = self.natives.get(sid)
@@ -338,7 +341,7 @@ class Host:
 
 
 def load_t3(host, threads):
-    path = os.path.join(host.dir, "databases", "latest", "t3-statev2.sqlite")
+    path = os.path.join(host.dir, "databases", "t3.sqlite")
     if not os.path.exists(path):
         return
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -349,8 +352,6 @@ def load_t3(host, threads):
             host.claims.add(ref)
     for (payload,) in db.execute("select payload_json from orchestration_v2_projection_threads"):
         p = json.loads(payload)
-        if p.get("deletedAt"):
-            continue
         parent = (p.get("lineage") or {}).get("parentThreadId")
         t = Thread(
             key=f"t3:{host.name}:{p['id']}", host=host.name, app="t3code",
@@ -431,7 +432,18 @@ def load_standalone(host, threads):
             t["parent_key"] = f"{kind}:{host.name}:{t['parent_native']}"
         t.classify_standalone()
         threads[t["key"]] = t
-    oc = os.path.join(host.dir, "databases", "latest", "opencode.sqlite")
+    for path in glob.glob(f"{host.home}/.claude*/projects/*/*/subagents/**/agent-*.jsonl.zst", recursive=True):
+        parent = os.path.relpath(path, host.home).split("/")[3]
+        t = parse_claude(path, sidechain=True)
+        t["key"] = f"claude:{host.name}:{parent}/{t['native_id']}"
+        t["host"] = host.name
+        t["app"] = "claude-code"
+        t["account"] = account_of(os.path.relpath(path, host.home))
+        t["parent_key"] = f"claude:{host.name}:{parent}"
+        t["origin"] = "agent"
+        t.classify_standalone()
+        threads[t["key"]] = t
+    oc = os.path.join(host.dir, "databases", "opencode.sqlite")
     if os.path.exists(oc):
         for sid, t in parse_opencode(oc, host.name).items():
             if sid in host.claims:
@@ -446,11 +458,11 @@ def load_standalone(host, threads):
 
 def load_history(host):
     rows = []
-    for path in glob.glob(f"{host.home}/.claude*/history.jsonl"):
+    for path in glob.glob(f"{host.home}/.claude*/history.jsonl.zst"):
         acct = account_of(os.path.relpath(path, host.home))
         for d in records(path):
             rows.append((host.name, acct, iso_ms(d.get("timestamp")), d.get("sessionId"), d.get("project"), d.get("display")))
-    for path in glob.glob(f"{host.home}/.codex*/history.jsonl"):
+    for path in glob.glob(f"{host.home}/.codex*/history.jsonl.zst"):
         acct = account_of(os.path.relpath(path, host.home))
         for d in records(path):
             ts = d.get("ts")
@@ -471,7 +483,7 @@ def normalize_remote(url):
 def known_roots(root, host):
     """Map repo roots and cwds to (repo_root, remote) from everything recorded offline."""
     cwd_root, root_remote = {}, {}
-    home = os.path.join(root, host, "home")
+    home = os.path.join(root, host, "text")
     for path in [f"{home}/.paseo/projects/projects.json"]:
         try:
             for p in json.load(open(path)):
@@ -540,7 +552,7 @@ def build(root, legacy):
     db.executescript(SCHEMA)
     db.execute("create table native_remotes (host TEXT, cwd TEXT, remote TEXT)")
     for name in sorted(os.listdir(root)):
-        if not os.path.isdir(os.path.join(root, name, "home")):
+        if not os.path.isdir(os.path.join(root, name, "text")):
             continue
         host = Host(root, name, legacy)
         host.scan_natives()
