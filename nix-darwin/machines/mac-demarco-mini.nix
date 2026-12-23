@@ -35,6 +35,23 @@ in {
     };
   };
   system.defaults.loginwindow.autoLoginUser = primaryUser;
+  # Keep Apple Intelligence and Xcode Predictive Code Completion disabled so
+  # macOS does not re-download ~20 GiB of local UAF foundation models.
+  system.defaults.CustomUserPreferences = {
+    "com.apple.CloudSubscriptionFeatures.optIn" = {
+      device = 0;
+      auto_opt_in = 0;
+    };
+    "com.apple.Siri" = {
+      GMSignedUp = false;
+    };
+    "com.apple.dt.Xcode" = {
+      DVTTextEnablePredictiveCompletion = false;
+      DVTTextShowPredictiveCodeCompletion = false;
+      IDEModelAccessHasUserConsentForOnDeviceInteractions = false;
+      IDEProhibitOnDeviceModelInteraction = true;
+    };
+  };
   services.gitea-actions-runner = {
     user = "gitea-runner";
     instances.nix = {
