@@ -7,4 +7,5 @@ one-filesystem scans as the primary guardrail.
 - `/private/var/lib/gitea-runner-external`
 - `/mnt/hard-drive` on `railbird-sf`
 - `/shared` on `ryzen-shine`
+- `/home/imalison/google-drive` (rclone) on `jay-lenovo`
 - `/home/imalison/google-drive` on `ryzen-shine` (rclone FUSE mount)

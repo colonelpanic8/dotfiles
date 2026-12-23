@@ -10,6 +10,8 @@ Reclaim disk space with a safety-first workflow: investigate first, run obvious 
 Bundled helpers:
 
 - `scripts/rust_target_dirs.py`: inventory and guarded deletion for explicit Rust `target/` directories
+- `scripts/proc_refs.py`: as root, report which paths running processes still use
+- `scripts/nix_root_sizes.py`: rank Nix GC roots by unique retained size, and estimate the reclaim from removing a set of them
 - `references/rust-target-roots.txt`: machine-specific roots for Rust artifact scans
 - `references/ignore-paths.md`: machine-specific excludes for `du`/`ncdu`
 
@@ -555,6 +557,40 @@ Nix build sandboxes from interrupted builds were still present after two
 store GC runs. Group `nix-<pid>-*` directories by PID, check recursive
 write times, and check mount and process references (including cwd, root,
 fd, and maps) before proposing any specific sandbox for removal.
+
+On 2026-12-16, `jay-lenovo` went from 14 GiB free to over 118 GiB.
+The approved cleanup removed 27 week-idle sandboxes (32.8 GiB allocated)
+from two exited Nix processes and three idle Git-ignored Cargo targets
+in `codex-src/codex-rs` and `rmk` (8.1 GiB). The 19 GiB centralized Cargo
+shard had recent writes, and a running process referenced `freefall/target`.
+Inspect `/proc/<pid>/mountinfo` for a process in each distinct mount
+namespace. Host `findmnt` covers only its own namespace. Compare
+`/run/booted-system` and `/run/current-system` with the profile links
+before selecting generations for removal. A concurrent
+`nix-collect-garbage -d` removed the booted generation's profile link
+while its store path was still rooted by `/run/booted-system`. Use the
+allocated sizes for the manual cleanup because the `df` gain includes
+the concurrent collection.
+
+2026-12-23 `jay-lenovo` (`/` 98%, 24G free -> 69%, 282G free). A
+`nix-collect-garbage -d` from another session accounted for the first 87G.
+The approved cleanup then freed about 171G:
+
+- Rust, 71G: two `target/` dirs in clean, five-day-idle freefall T3
+  worktrees (34G), 15 day-old `~/.cargo/build` shards, mostly rmk (35G),
+  and `/tmp/moergo-rmk-go60-cargo` (2G). Shards written within 12 hours were
+  kept.
+- Nix roots: a standalone `home-manager-5-link`, root's
+  `home-manager-4-link`, `/tmp/marquee-*`, a `/tmp/railbird-validation.*`
+  image link, `taffybar/taffybar/.direnv` and
+  `nixos/result-rescue-usb-image`. `nix_root_sizes.py` predicted 95 GiB for
+  the set; most of it was shared between roots, so per-root unique sizes
+  understate a combined removal.
+- uv, npm, Go and Yarn Berry caches.
+
+`proc_refs.py` ignores its own ancestors, but not a sibling subshell or
+another command whose argv names the path. Resolve a `BUSY` PID before
+acting on it.
 
 Useful commands:
 
