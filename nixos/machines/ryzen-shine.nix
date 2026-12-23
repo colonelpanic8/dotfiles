@@ -9,7 +9,6 @@
     inputs.grub2-themes.nixosModules.default
     ../configuration.nix
     ../nixified.ai.nix
-    ../spannercg.nix
   ];
 
   myModules.tailscale.enrollment = "ivan";

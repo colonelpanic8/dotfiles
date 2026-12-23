@@ -77,7 +77,6 @@
 in {
   imports = [
     ../configuration.nix
-    ../spannercg.nix
   ];
 
   myModules.tailscale.enrollment = "ivan";
