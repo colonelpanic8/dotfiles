@@ -114,8 +114,14 @@
     tmux.background = "#2563eb";
   };
 
+  # Freefall's iPhone mode reaches the phone through usbmuxd, and starts
+  # WebDriverAgent with `ios` (go-ios) and `iproxy` (libusbmuxd).
+  services.usbmuxd.enable = true;
+
   environment.systemPackages = [
     inputs.nixpkgs-stable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.inkscape
+    pkgs.go-ios
+    pkgs.libusbmuxd
     pkgs.perf
     pkgs.telegram-desktop
     pkgs.vassal
