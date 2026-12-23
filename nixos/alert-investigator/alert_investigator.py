@@ -203,8 +203,13 @@ class Store:
             return row[0] if row else None
 
     def set_cursor(self, name: str, value: str) -> None:
+        self.set_cursors({name: value})
+
+    def set_cursors(self, values: dict[str, str]) -> None:
         with self.connect() as db:
-            db.execute("insert or replace into cursors values (?, ?)", (name, value))
+            db.executemany(
+                "insert or replace into cursors values (?, ?)", values.items()
+            )
 
 
 # --- Sources ---------------------------------------------------------------
@@ -315,9 +320,8 @@ class SentrySource:
         started = store.cursor("sentry")
         if started is None:
             # Take what is already there as known rather than investigating it all.
-            for issue in issues:
-                store.set_cursor(f"sentry:{issue['id']}", issue.get("substatus") or "")
-            store.set_cursor("sentry", str(time.time()))
+            known = {f"sentry:{i['id']}": i.get("substatus") or "" for i in issues}
+            store.set_cursors(known | {"sentry": str(time.time())})
             log.info("Sentry: skipped %d existing issues", len(issues))
             return
         for issue in issues:
@@ -326,6 +330,9 @@ class SentrySource:
             # An issue comes back when its state changes, e.g. new to regressed.
             state = issue.get("substatus") or ""
             if store.cursor(f"sentry:{issue['id']}") == state:
+                continue
+            if state not in {"new", "regressed", "escalating"}:
+                store.set_cursor(f"sentry:{issue['id']}", state)
                 continue
             queued = store.record(self.alert(issue), cooldown)
             store.set_cursor(f"sentry:{issue['id']}", state)
@@ -886,7 +893,12 @@ class Service:
                 target=self._poll_forever, args=(name, source), daemon=True
             ).start()
         while not self.stop.is_set():
-            if not self.work_once():
+            try:
+                worked = self.work_once()
+            except sqlite3.OperationalError:
+                log.exception("Queue unavailable")
+                worked = False
+            if not worked:
                 self.stop.wait(15)
 
 

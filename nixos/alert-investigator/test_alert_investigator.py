@@ -169,6 +169,7 @@ def test_sentry_skips_the_backlog_then_queues_new_and_regressed_issues(store):
         issue("1", "ongoing"),
         issue("2", "new"),
         issue("3", "new", users=0),
+        issue("4", "ongoing"),  # Old, but not among the issues skipped at first.
     ]
     sentry.poll(store, 0)
     sentry.poll(store, 0)
