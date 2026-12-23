@@ -94,6 +94,7 @@
 in {
   imports = [
     ../configuration.nix
+    ../nixified.ai.nix
     ../vaultwarden-jimi.nix
     ../t3code-malisonlaptop-jimi.nix
     ../simlock-jimi.nix
@@ -133,6 +134,10 @@ in {
   myUsers.kat.apps.enable = true;
   myModules.ntfy.enable = true;
   myModules.nvidia.enable = true;
+  myModules.nixified-ai = {
+    enable = true;
+    modelsDir = "/srv/comfyui-models";
+  };
   myModules.hyprland.ultrawideRefreshRate = 99.98;
   environment.systemPackages = [pkgs.telegram-desktop pkgs.vassal pkgs.wayvnc];
   security.pam.services.wayvnc = {};
@@ -306,6 +311,8 @@ in {
   fileSystems."/home/imalison/projects/railbird-mobile" = tankFs "tank/work/projects-railbird-mobile";
   fileSystems."/home/imalison/projects/t3code" = tankFs "tank/work/projects-t3code";
   fileSystems."/home/imalison/projects/tgg-dominion" = tankFs "tank/work/projects-tgg-dominion";
+  fileSystems."/srv/comfyui-models" = tankFs "tank/data/comfyui-models";
+  fileSystems."/srv/comfyui-output" = tankFs "tank/data/comfyui-output";
 
   # Prefer the SN770 over the QLC Intel 660p.
   swapDevices = [

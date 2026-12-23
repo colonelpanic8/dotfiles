@@ -1,10 +1,11 @@
 {
   inputs,
   config,
+  lib,
   pkgs,
-  specialArgs,
   ...
 }: let
+  cfg = config.myModules.nixified-ai;
   system = pkgs.stdenv.hostPlatform.system;
   comfyuiOutputDirectory = "/srv/comfyui-output";
 
@@ -50,47 +51,132 @@
       );
     };
 
-  qwenRapidAioNsfwV23 = pkgs.fetchurl {
-    name = "Qwen-Rapid-AIO-NSFW-v23.safetensors";
-    url = "https://huggingface.co/Phr00t/Qwen-Image-Edit-Rapid-AIO/resolve/main/v23/Qwen-Rapid-AIO-NSFW-v23.safetensors";
-    hash = "sha256-/bkZ/IG+pj8TdZln/JLJEYFC5ccNTmeVGZIzo17vojM=";
-    passthru = {
-      comfyui.installPaths = ["checkpoints"];
+  qwenImage21OmniVariants = {
+    "qwen-image-2.1-omni-v0.2-Q8_0.gguf" = {
+      url = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/omni_v0.2/qwen-image-2.1-omni-v0.2-Q8_0.gguf";
+      hash = "sha256-xpUW66rPQOuTxCvv0QZuiJCqsehjBREIJIZaWGndMWM=";
+      sha256Hex = "c69516ebaacf40eb93c42befd1066e8890aab1e86305110824865a5869dd3163";
+    };
+    "qwen-image-2.1-omni-v0.2-Q4_K_M.gguf" = {
+      url = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/omni_v0.2/qwen-image-2.1-omni-v0.2-Q4_K_M.gguf";
+      hash = "sha256-qp2QOeI55aDYHlZg4bxDdMwB9lp/3OyWOIsXDUjpagM=";
+      sha256Hex = "aa9d9039e239e5a0d81e5660e1bc4374cc01f65a7fdcec96388b170d48e96a03";
     };
   };
 
-  pornMasterFlux2Klein9bV4TurboQ4 = pkgs.fetchurl {
-    name = "PornMaster_Flux2Klein_v4_Turbo_Q4_K.gguf";
-    url = "https://huggingface.co/rectangleworm/PornMaster_Klein-9b/resolve/main/unet/turbo/PornMaster_Flux2Klein_v4_Turbo_Q4_K.gguf";
-    hash = "sha256-jQiw0zrRaH7H+g2dM631xc/qZWWKSZoi5Mp4sLcziXk=";
-    passthru = {
-      comfyui.installPaths = ["diffusion_models"];
-    };
-  };
+  selectedQwenImage21Omni = qwenImage21OmniVariants.${cfg.qwenImage21Model};
 
-  pornMasterFlux2Klein9bTextEncoderQ4 = pkgs.fetchurl {
-    name = "Qwen3-VL-8B-Q4_K_S.gguf";
-    url = "https://huggingface.co/rectangleworm/PornMaster_Klein-9b/resolve/main/text_encoders/Qwen3-VL-8B-Q4_K_S.gguf";
-    hash = "sha256-yXe+m5+bim0CWTbo6gOW5FAFnUXgyKzjKZwQsWaKP7o=";
-    passthru = {
-      comfyui.installPaths = ["text_encoders"];
-    };
-  };
+  managedModelSpecs = [
+    {
+      subdir = "checkpoints";
+      name = "Qwen-Rapid-AIO-NSFW-v23.safetensors";
+      url = "https://huggingface.co/Phr00t/Qwen-Image-Edit-Rapid-AIO/resolve/main/v23/Qwen-Rapid-AIO-NSFW-v23.safetensors";
+      hash = "sha256-/bkZ/IG+pj8TdZln/JLJEYFC5ccNTmeVGZIzo17vojM=";
+      sha256Hex = "fdb919fc81bea63f13759967fc92c9118142e5c70d4e6795199233a35eefa233";
+    }
+    {
+      subdir = "diffusion_models";
+      name = "PornMaster_Flux2Klein_v4_Turbo_Q4_K.gguf";
+      url = "https://huggingface.co/rectangleworm/PornMaster_Klein-9b/resolve/main/unet/turbo/PornMaster_Flux2Klein_v4_Turbo_Q4_K.gguf";
+      hash = "sha256-jQiw0zrRaH7H+g2dM631xc/qZWWKSZoi5Mp4sLcziXk=";
+      sha256Hex = "8d08b0d33ad1687ec7fa0d9d33adf5c5cfea65658a499a22e4ca78b0b7338979";
+    }
+    {
+      subdir = "text_encoders";
+      name = "Qwen3-VL-8B-Q4_K_S.gguf";
+      url = "https://huggingface.co/rectangleworm/PornMaster_Klein-9b/resolve/main/text_encoders/Qwen3-VL-8B-Q4_K_S.gguf";
+      hash = "sha256-yXe+m5+bim0CWTbo6gOW5FAFnUXgyKzjKZwQsWaKP7o=";
+      sha256Hex = "c977be9b9f9b8a6d025936e8ea0396e450059d45e0c8ace3299c10b1668a3fba";
+    }
+    {
+      subdir = "vae";
+      name = "full_encoder_small_decoder.safetensors";
+      url = "https://huggingface.co/rectangleworm/PornMaster_Klein-9b/resolve/main/vae/full_encoder_small_decoder.safetensors";
+      hash = "sha256-6kJz8C0fr7+OHRws9gGO2HSGUusL808t2RFx8W8Vq2I=";
+      sha256Hex = "ea4273f02d1fafbf8e1d1c2cf6018ed8748652eb0bf34f2dd91171f16f15ab62";
+    }
+    {
+      subdir = "diffusion_models";
+      name = cfg.qwenImage21Model;
+      url = selectedQwenImage21Omni.url;
+      hash = selectedQwenImage21Omni.hash;
+      sha256Hex = selectedQwenImage21Omni.sha256Hex;
+    }
+    {
+      subdir = "loras";
+      name = "chatrlabs-omni-turbo-v0.2-8step-fp32.safetensors";
+      url = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/omni_v0.2/chatrlabs-omni-turbo-v0.2-8step-fp32.safetensors";
+      hash = "sha256-zD7enqnHPzfFmaHePxlAbFokPqBkal7+cSPVro6MKqQ=";
+      sha256Hex = "cc3ede9ea9c73f37c599a1de3f19406c5a243ea0646a5efe7123d5ae8e8c2aa4";
+    }
+    {
+      subdir = "loras";
+      name = "chatrlabs-omni-turbo-v0.2-4step-fp32.safetensors";
+      url = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/omni_v0.2/chatrlabs-omni-turbo-v0.2-4step-fp32.safetensors";
+      hash = "sha256-5XjqtQUVmdUjHKEeZpU4bWBNc3syS0kUCiBud4kKfkc=";
+      sha256Hex = "e578eab5051599d5231ca11e6695386d604d737b324b49140a206e77890a7e47";
+    }
+    {
+      subdir = "text_encoders";
+      name = "qwen3vl_8b_w4a8.safetensors";
+      url = "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_w4a8.safetensors";
+      hash = "sha256-d1RCXlXnvqK/3k3eWaTMI2y0Tl7pwhXqZu+NRwEoJOs=";
+      sha256Hex = "7754425e55e7bea2bfde4dde59a4cc236cb44e5ee9c215ea66ef8d47012824eb";
+    }
+    {
+      subdir = "vae";
+      name = "qwen_image_2.1_vae_bf16.safetensors";
+      url = "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors";
+      hash = "sha256-uyH3RzBR4aw2hRXdPy4VzUTXoRdI7ogj4d3KPkh2t8k=";
+      sha256Hex = "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9";
+    }
+  ];
 
-  flux2SmallVae = pkgs.fetchurl {
-    name = "full_encoder_small_decoder.safetensors";
-    url = "https://huggingface.co/rectangleworm/PornMaster_Klein-9b/resolve/main/vae/full_encoder_small_decoder.safetensors";
-    hash = "sha256-6kJz8C0fr7+OHRws9gGO2HSGUusL808t2RFx8W8Vq2I=";
-    passthru = {
-      comfyui.installPaths = ["vae"];
-    };
-  };
+  storeModels = map (spec:
+    pkgs.fetchurl {
+      inherit (spec) name url hash;
+      passthru = {
+        comfyui.installPaths = [spec.subdir];
+      };
+    })
+  managedModelSpecs;
 
-  qwenImageEditPlusV2Node = pkgs.fetchurl {
-    name = "nodes_qwen.py";
-    url = "https://huggingface.co/Phr00t/Qwen-Image-Edit-Rapid-AIO/resolve/main/fixed-textencode-node/nodes_qwen.v2.py";
-    hash = "sha256-nfliiPRmygP31/qFh61TyAIbeE9C2qvcH1mmG3HEAjg=";
-  };
+  extraModelPathsYaml = pkgs.writeText "comfyui-extra-model-paths.yaml" ''
+    external_models:
+      base_path: ${cfg.modelsDir}
+      checkpoints: checkpoints
+      diffusion_models: diffusion_models
+      unet: diffusion_models
+      loras: loras
+      text_encoders: text_encoders
+      clip: text_encoders
+      vae: vae
+  '';
+
+  syncModelsScript = pkgs.writeShellScript "comfyui-sync-models" ''
+    set -euo pipefail
+    models_dir=${lib.escapeShellArg cfg.modelsDir}
+    mkdir -p "$models_dir"/{checkpoints,diffusion_models,loras,text_encoders,vae}
+    chmod 755 "$models_dir" "$models_dir"/{checkpoints,diffusion_models,loras,text_encoders,vae}
+
+    sync_model() {
+      local rel="$1"
+      local url="$2"
+      local expected="$3"
+      local target="$models_dir/$rel"
+      if [ -f "$target" ]; then
+        return 0
+      fi
+      echo "Fetching missing ComfyUI model: $rel"
+      rm -f "''${target}.part"
+      ${pkgs.curl}/bin/curl -fL --retry 3 -o "''${target}.part" "$url"
+      echo "''${expected}  ''${target}.part" | ${pkgs.coreutils}/bin/sha256sum -c -
+      chmod 644 "''${target}.part"
+      mv "''${target}.part" "$target"
+    }
+
+    ${lib.concatMapStringsSep "\n" (spec: "sync_model ${lib.escapeShellArg "${spec.subdir}/${spec.name}"} ${lib.escapeShellArg spec.url} ${lib.escapeShellArg spec.sha256Hex}") managedModelSpecs}
+  '';
 
   qwenRapidAioWorkflow =
     pkgs.runCommand "qwen-rapid-aio-v23-nsfw-workflow.json" {
@@ -715,6 +801,285 @@
       ' "$src" > "$out"
     '';
 
+  qwenImage21OmniWorkflow =
+    pkgs.runCommand "qwen-image-2.1-omni-v0.2-8step-edit.json" {
+      nativeBuildInputs = [pkgs.jq];
+      src = pkgs.fetchurl {
+        name = "omni-v0.2-8step-i2i.json";
+        url = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/omni_v0.2/ComfyUI_workflows/omni-v0.2-8step-i2i.json";
+        hash = "sha256-iCVWvJYtiPWBVvc5Iy/oWDp2T2JhmhzNONEjZCPfUeY=";
+      };
+    } ''
+      jq '
+        (.nodes[] | select(.id == 1) | .title) = "Input Image 1"
+        | (.nodes[] | select(.id == 2) | .title) = "Preserve Input 1 Alpha"
+        | (.nodes[] | select(.id == 3)) |= (
+            .title = "Qwen3-VL 8B (W4A8)"
+            | .widgets_values = ["qwen3vl_8b_w4a8.safetensors", "qwen_image", "default"]
+          )
+        | (.nodes[] | select(.id == 4) | .title) = "Qwen Image 2.1 VAE"
+        | (.nodes[] | select(.id == 5)) |= (
+            .title = "Prompt (Qwen Image 2.1)"
+            | (.inputs[] | select(.name == "images.image_2") | .link) = 25
+            | .widgets_values = [
+                "Describe the edit you want here, preserving identity, pose, camera angle, framing, and background unless explicitly changed.",
+                "",
+                1024
+              ]
+          )
+        | (.nodes[] | select(.id == 6) | .title) = "Get Input 1 Size"
+        | (.nodes[] | select(.id == 7)) |= (
+            .title = "Auto Width (~1 MP, multiple of 32)"
+            | .outputs[1].links = [26]
+          )
+        | (.nodes[] | select(.id == 8)) |= (
+            .title = "Auto Height (~1 MP, multiple of 32)"
+            | .outputs[1].links = [30]
+          )
+        | (.nodes[] | select(.id == 9)) |= (
+            .title = "Final Image Size"
+            | .pos = [1460, 840]
+            | .inputs[0].link = 34
+            | .inputs[1].link = 35
+          )
+        | (.nodes[] | select(.id == 10)) |= (
+            .type = "UnetLoaderGGUF"
+            | .title = "Qwen Image 2.1 Omni v0.2 (${cfg.qwenImage21Model})"
+            | .widgets_values = ["${cfg.qwenImage21Model}"]
+            | .properties = {
+                "Node name for S&R": "UnetLoaderGGUF",
+                "cnr_id": "comfyui-gguf"
+              }
+          )
+        | (.nodes[] | select(.id == 11)) |= (
+            .title = "Omni v0.2 Turbo LoRA (8-step / swap to 4-step)"
+            | .widgets_values = ["chatrlabs-omni-turbo-v0.2-8step-fp32.safetensors", 1.0]
+          )
+        | (.nodes[] | select(.id == 12) | .title) = "Qwen 2.1 KV Cache"
+        | (.nodes[] | select(.id == 13)) |= (
+            .title = "FlowMatch Shift (matches final size)"
+            | .inputs[1].link = 36
+            | .inputs[2].link = 37
+          )
+        | (.nodes[] | select(.id == 14)) |= (
+            .title = "KSampler (8 steps, CFG 1.0, er_sde)"
+            | .widgets_values = [12345, "randomize", 8, 1.0, "er_sde", "simple", 1.0]
+          )
+        | (.nodes[] | select(.id == 15) | .title) = "VAE Decode"
+        | (.nodes[] | select(.id == 16)) |= (
+            .title = "Save Output Image (always)"
+            | .widgets_values = ["qwen-image-2.1-omni-v0.2/edit"]
+          )
+        | .nodes += [
+            {
+              "id": 17,
+              "type": "LoadImage",
+              "title": "Optional Input Image 2 (Ctrl+M to enable)",
+              "pos": [0, 810],
+              "size": [340, 320],
+              "flags": {},
+              "order": 16,
+              "mode": 2,
+              "inputs": [],
+              "outputs": [
+                {"name": "IMAGE", "type": "IMAGE", "links": [25], "slot_index": 0},
+                {"name": "MASK", "type": "MASK", "links": null, "slot_index": 1}
+              ],
+              "properties": {"Node name for S&R": "LoadImage"},
+              "widgets_values": ["", "image"]
+            },
+            {
+              "id": 18,
+              "type": "PrimitiveBoolean",
+              "title": "Use Original Aspect (~1 MP) Width?",
+              "pos": [420, 1020],
+              "size": [270, 110],
+              "flags": {},
+              "order": 17,
+              "mode": 0,
+              "inputs": [
+                {
+                  "localized_name": "value",
+                  "name": "value",
+                  "type": "BOOLEAN",
+                  "widget": {"name": "value"},
+                  "link": null
+                }
+              ],
+              "outputs": [
+                {
+                  "localized_name": "BOOLEAN",
+                  "name": "BOOLEAN",
+                  "type": "BOOLEAN",
+                  "links": [27]
+                }
+              ],
+              "properties": {"Node name for S&R": "PrimitiveBoolean", "cnr_id": "comfy-core"},
+              "widgets_values": [true]
+            },
+            {
+              "id": 19,
+              "type": "PrimitiveInt",
+              "title": "Custom Width (multiple of 32)",
+              "pos": [420, 1160],
+              "size": [270, 110],
+              "flags": {},
+              "order": 18,
+              "mode": 0,
+              "inputs": [
+                {
+                  "localized_name": "value",
+                  "name": "value",
+                  "type": "INT",
+                  "widget": {"name": "value"},
+                  "link": null
+                }
+              ],
+              "outputs": [
+                {
+                  "localized_name": "INT",
+                  "name": "INT",
+                  "type": "INT",
+                  "links": [28]
+                }
+              ],
+              "properties": {"Node name for S&R": "PrimitiveInt", "cnr_id": "comfy-core"},
+              "widgets_values": [1024, "fixed"]
+            },
+            {
+              "id": 20,
+              "type": "ComfySwitchNode",
+              "title": "Width: Custom / Auto",
+              "pos": [1140, 770],
+              "size": [270, 130],
+              "flags": {},
+              "order": 19,
+              "mode": 0,
+              "inputs": [
+                {"localized_name": "on_false", "name": "on_false", "type": "*", "link": 28},
+                {"localized_name": "on_true", "name": "on_true", "type": "*", "link": 26},
+                {
+                  "localized_name": "switch",
+                  "name": "switch",
+                  "type": "BOOLEAN",
+                  "widget": {"name": "switch"},
+                  "link": 27
+                }
+              ],
+              "outputs": [
+                {"localized_name": "output", "name": "output", "type": "*", "links": [34, 36]}
+              ],
+              "properties": {"Node name for S&R": "ComfySwitchNode", "cnr_id": "comfy-core"},
+              "widgets_values": [false]
+            },
+            {
+              "id": 21,
+              "type": "PrimitiveBoolean",
+              "title": "Use Original Aspect (~1 MP) Height?",
+              "pos": [420, 1300],
+              "size": [270, 110],
+              "flags": {},
+              "order": 20,
+              "mode": 0,
+              "inputs": [
+                {
+                  "localized_name": "value",
+                  "name": "value",
+                  "type": "BOOLEAN",
+                  "widget": {"name": "value"},
+                  "link": null
+                }
+              ],
+              "outputs": [
+                {
+                  "localized_name": "BOOLEAN",
+                  "name": "BOOLEAN",
+                  "type": "BOOLEAN",
+                  "links": [31]
+                }
+              ],
+              "properties": {"Node name for S&R": "PrimitiveBoolean", "cnr_id": "comfy-core"},
+              "widgets_values": [true]
+            },
+            {
+              "id": 22,
+              "type": "PrimitiveInt",
+              "title": "Custom Height (multiple of 32)",
+              "pos": [420, 1440],
+              "size": [270, 110],
+              "flags": {},
+              "order": 21,
+              "mode": 0,
+              "inputs": [
+                {
+                  "localized_name": "value",
+                  "name": "value",
+                  "type": "INT",
+                  "widget": {"name": "value"},
+                  "link": null
+                }
+              ],
+              "outputs": [
+                {
+                  "localized_name": "INT",
+                  "name": "INT",
+                  "type": "INT",
+                  "links": [32]
+                }
+              ],
+              "properties": {"Node name for S&R": "PrimitiveInt", "cnr_id": "comfy-core"},
+              "widgets_values": [1024, "fixed"]
+            },
+            {
+              "id": 23,
+              "type": "ComfySwitchNode",
+              "title": "Height: Custom / Auto",
+              "pos": [1140, 1010],
+              "size": [270, 130],
+              "flags": {},
+              "order": 22,
+              "mode": 0,
+              "inputs": [
+                {"localized_name": "on_false", "name": "on_false", "type": "*", "link": 32},
+                {"localized_name": "on_true", "name": "on_true", "type": "*", "link": 30},
+                {
+                  "localized_name": "switch",
+                  "name": "switch",
+                  "type": "BOOLEAN",
+                  "widget": {"name": "switch"},
+                  "link": 31
+                }
+              ],
+              "outputs": [
+                {"localized_name": "output", "name": "output", "type": "*", "links": [35, 37]}
+              ],
+              "properties": {"Node name for S&R": "ComfySwitchNode", "cnr_id": "comfy-core"},
+              "widgets_values": [false]
+            }
+          ]
+        | .links |= map(
+            .[0] as $id
+            | select(([11, 12, 16, 17] | index($id)) | not)
+          )
+        | .links += [
+            [25, 17, 0, 5, 2, "IMAGE"],
+            [26, 7, 1, 20, 1, "INT"],
+            [27, 18, 0, 20, 2, "BOOLEAN"],
+            [28, 19, 0, 20, 0, "INT"],
+            [30, 8, 1, 23, 1, "INT"],
+            [31, 21, 0, 23, 2, "BOOLEAN"],
+            [32, 22, 0, 23, 0, "INT"],
+            [34, 20, 0, 9, 0, "INT"],
+            [35, 23, 0, 9, 1, "INT"],
+            [36, 20, 0, 13, 1, "INT"],
+            [37, 23, 0, 13, 2, "INT"]
+          ]
+        | .last_node_id = 23
+        | .last_link_id = 37
+        | .extra.ds = {"scale": 0.6, "offset": [120, 420]}
+      ' "$src" > "$out"
+    '';
+
   nixifiedComfyuiPkgs = import pkgs.path {
     inherit system;
     config = {
@@ -726,30 +1091,57 @@
 
   nixifiedComfyuiPackages = nixifiedComfyuiPkgs.comfyuiPackages;
 
-  patchedComfyuiPackages =
-    nixifiedComfyuiPackages
-    // {
-      comfyui-unwrapped = nixifiedComfyuiPackages.comfyui-unwrapped.overrideAttrs (old: {
-        postPatch =
-          (old.postPatch or "")
-          + ''
-            cp ${qwenImageEditPlusV2Node} comfy_extras/nodes_qwen.py
-          '';
-      });
+  patchedComfyuiGguf = nixifiedComfyuiPackages.comfyui-gguf.overrideAttrs (old: {
+    postPatch =
+      (old.postPatch or "")
+      + ''
+        substituteInPlace loader.py \
+          --replace-fail '"qwen_image"}' '"qwen_image", "qwen_image21"}'
+      '';
+  });
+
+  comfyuiPackage = nixifiedComfyuiPackages.comfyui;
+in {
+  imports = [
+    {
+      disabledModules = ["services/misc/comfyui.nix"];
+    }
+    nixifiedAiComfyuiModule
+  ];
+
+  options.myModules.nixified-ai = {
+    enable = lib.mkEnableOption "ComfyUI via nixified-ai";
+
+    modelsDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Optional out-of-store directory for ComfyUI model weights (for example,
+        a ZFS dataset like /srv/comfyui-models). When set, weights live outside
+        /nix/store and are synced by comfyui-models-sync.service.
+      '';
     };
 
-  comfyuiPackage = nixifiedComfyuiPackages.comfyui.override {
-    comfyuiPackages = patchedComfyuiPackages;
-  };
-in
-  specialArgs.makeEnable config "myModules.nixified-ai" false {
-    imports = [
-      {
-        disabledModules = ["services/misc/comfyui.nix"];
-      }
-      nixifiedAiComfyuiModule
-    ];
+    qwenImage21Model = lib.mkOption {
+      type = lib.types.enum (builtins.attrNames qwenImage21OmniVariants);
+      default = "qwen-image-2.1-omni-v0.2-Q8_0.gguf";
+      description = "GGUF filename to use in the Qwen-Image-2.1 Omni v0.2 workflow.";
+    };
 
+    lowVram = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable conservative memory flags (--cache-none, --disable-smart-memory) for 8 GB GPUs.";
+    };
+
+    reserveVramGb = lib.mkOption {
+      type = lib.types.str;
+      default = "1.5";
+      description = "VRAM (GiB) reserved for desktop/other GPU processes (--reserve-vram).";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
     nixpkgs.overlays = patchedNixifiedAiOverlays;
 
     services.comfyui = {
@@ -760,49 +1152,75 @@ in
       environmentVariables = {
         PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
       };
-      extraFlags = [
-        "--output-directory"
-        comfyuiOutputDirectory
-        "--lowvram"
-        "--fp8_e4m3fn-text-enc"
-        "--cache-none"
-        "--reserve-vram"
-        "2.0"
-        "--disable-smart-memory"
-      ];
-      models = [
-        qwenRapidAioNsfwV23
-        pornMasterFlux2Klein9bV4TurboQ4
-        pornMasterFlux2Klein9bTextEncoderQ4
-        flux2SmallVae
-      ];
+      extraFlags =
+        [
+          "--output-directory"
+          comfyuiOutputDirectory
+          "--reserve-vram"
+          cfg.reserveVramGb
+        ]
+        ++ lib.optionals cfg.lowVram [
+          "--fp8_e4m3fn-text-enc"
+          "--cache-none"
+          "--disable-smart-memory"
+        ]
+        ++ lib.optionals (cfg.modelsDir != null) [
+          "--extra-model-paths-config"
+          "${extraModelPathsYaml}"
+        ];
+      models = lib.optionals (cfg.modelsDir == null) storeModels;
       customNodes = [
-        nixifiedComfyuiPackages.comfyui-gguf
+        patchedComfyuiGguf
       ];
     };
 
-    systemd.tmpfiles.rules = [
-      "d ${comfyuiOutputDirectory} 2775 root users -"
-    ];
-
-    systemd.services.comfyui.serviceConfig = {
-      # No authentication; only accept connections over Tailscale.
-      RestrictNetworkInterfaces = "lo tailscale0";
-      ExecStartPre = [
-        "+${pkgs.writeShellScript "install-comfyui-workflows" ''
-          rm -f /var/lib/comfyui/workflows/Qwen-Rapid-AIO-v23-SFW.json
-          rm -f /var/lib/comfyui/.local/share/comfyui/user/default/workflows/Qwen-Rapid-AIO-v23-SFW.json
-          install -D -o comfyui -g comfyui -m 0644 ${qwenRapidAioWorkflow} /var/lib/comfyui/workflows/Qwen-Rapid-AIO-v23-NSFW.json
-          install -D -o comfyui -g comfyui -m 0644 ${qwenRapidAioWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/Qwen-Rapid-AIO-v23-NSFW.json
-          install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinWorkflow} /var/lib/comfyui/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Image-Edit.json
-          install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Image-Edit.json
-          install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinDimensionsWorkflow} /var/lib/comfyui/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Copy-or-Custom-Dimensions.json
-          install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinDimensionsWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Copy-or-Custom-Dimensions.json
-          chown -R comfyui:comfyui /var/lib/comfyui/.local/share/comfyui/user/default/workflows
-        ''}"
+    systemd.tmpfiles.rules =
+      [
+        "d ${comfyuiOutputDirectory} 2775 root users -"
+      ]
+      ++ lib.optionals (cfg.modelsDir != null) [
+        "d ${cfg.modelsDir} 0755 root users -"
       ];
-      ReadWritePaths = pkgs.lib.mkAfter [comfyuiOutputDirectory];
-      SupplementaryGroups = pkgs.lib.mkAfter ["users"];
-      UMask = pkgs.lib.mkForce "0002";
+
+    systemd.services.comfyui-models-sync = lib.mkIf (cfg.modelsDir != null) {
+      description = "Sync declared ComfyUI models into ${cfg.modelsDir}";
+      wantedBy = ["multi-user.target"];
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+      unitConfig.RequiresMountsFor = [cfg.modelsDir];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = syncModelsScript;
+        TimeoutStartSec = "infinity";
+      };
     };
-  }
+
+    systemd.services.comfyui = {
+      unitConfig.RequiresMountsFor =
+        [comfyuiOutputDirectory]
+        ++ lib.optionals (cfg.modelsDir != null) [cfg.modelsDir];
+      serviceConfig = {
+        # No authentication; only accept connections over Tailscale.
+        RestrictNetworkInterfaces = "lo tailscale0";
+        ExecStartPre = [
+          "+${pkgs.writeShellScript "install-comfyui-workflows" ''
+            rm -f /var/lib/comfyui/workflows/Qwen-Rapid-AIO-v23-SFW.json
+            rm -f /var/lib/comfyui/.local/share/comfyui/user/default/workflows/Qwen-Rapid-AIO-v23-SFW.json
+            install -D -o comfyui -g comfyui -m 0644 ${qwenRapidAioWorkflow} /var/lib/comfyui/workflows/Qwen-Rapid-AIO-v23-NSFW.json
+            install -D -o comfyui -g comfyui -m 0644 ${qwenRapidAioWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/Qwen-Rapid-AIO-v23-NSFW.json
+            install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinWorkflow} /var/lib/comfyui/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Image-Edit.json
+            install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Image-Edit.json
+            install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinDimensionsWorkflow} /var/lib/comfyui/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Copy-or-Custom-Dimensions.json
+            install -D -o comfyui -g comfyui -m 0644 ${pornMasterFlux2KleinDimensionsWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/PornMaster-FLUX2-Klein-9B-v4-Turbo-Q4-Copy-or-Custom-Dimensions.json
+            install -D -o comfyui -g comfyui -m 0644 ${qwenImage21OmniWorkflow} /var/lib/comfyui/workflows/Qwen-Image-2.1-Omni-v0.2-8step-Edit.json
+            install -D -o comfyui -g comfyui -m 0644 ${qwenImage21OmniWorkflow} /var/lib/comfyui/.local/share/comfyui/user/default/workflows/Qwen-Image-2.1-Omni-v0.2-8step-Edit.json
+            chown -R comfyui:comfyui /var/lib/comfyui/workflows /var/lib/comfyui/.local
+          ''}"
+        ];
+        ReadWritePaths = pkgs.lib.mkAfter [comfyuiOutputDirectory];
+        SupplementaryGroups = pkgs.lib.mkAfter ["users"];
+        UMask = pkgs.lib.mkForce "0002";
+      };
+    };
+  };
+}

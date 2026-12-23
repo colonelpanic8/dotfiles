@@ -70,7 +70,7 @@
     # extraFlags = ["--node-taint preferNoSchedule=true:NoSchedule"];
   };
   services.mullvad-vpn.enable = lib.mkForce false;
-  myModules.nixified-ai.enable = true;
+  myModules.nixified-ai.enable = false;
   boot.kernelPackages = pkgs.linuxPackages_latest.extend (_: prev: {
     xpad-noone = prev.xpad-noone.overrideAttrs (old: {
       # Kbuild installs the per-module certificate required by modules.cer.
