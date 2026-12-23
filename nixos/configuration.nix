@@ -7,6 +7,7 @@
   imports = [
     ./agent-3d.nix
     ./agent-thread-backup.nix
+    ./alert-investigator.nix
     ./agent-workspace.nix
     ./android.nix
     ./base.nix

@@ -109,6 +109,7 @@ in {
   myModules.plasma.enable = true;
   myModules.nvidia.enable = true;
   myModules.gitea-runner.enable = true;
+  myModules.alertInvestigator.enable = true;
   myModules.cache.monitorPeers = true;
   # Drain CI before restarting the runner to pick up a new package or config.
   systemd.services.gitea-runner-nix.restartIfChanged = false;

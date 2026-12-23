@@ -18,6 +18,8 @@ in
     "gitea-runner-token.nixquick.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.jimi-hendnix.age".publicKeys = keys.agenixKeys;
     "gitea-runner-token.adele.age".publicKeys = keys.agenixKeys;
+    "alert-investigator.json.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
+    "alert-investigator-gcp.json.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
     "gitea-runner-token.railbird-sf.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
     "gitea-runner-token.mac-demarco-mini.age".publicKeys = keys.agenixKeys ++ keys.railbird-sf;
     "kcpassword.mac-demarco-mini.age".publicKeys = keys.agenixKeys;
