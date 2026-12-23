@@ -129,12 +129,75 @@ in {
   myModules.gitea-runner.enable = true;
   myModules.cache.monitorPeers = true;
   age.secrets.gitea-runner-token.file = lib.mkForce ../secrets/gitea-runner-token.strixi-minaj.age;
+  age.secrets.gitea-runner-railbird-token = {
+    file = ../secrets/gitea-runner-token.strixi-minaj-railbird.age;
+    group = "docker";
+  };
   services.gitea-actions-runner.instances.nix = {
     labels = lib.mkForce ["nixos-x86_64-linux:host"];
     settings.runner.capacity = lib.mkForce 1;
   };
-  systemd.services.gitea-runner-nix.restartIfChanged = false;
-  systemd.services.gitea-runner-nix.serviceConfig.ExecPaths = ["/var/lib/gitea-runner"];
+  services.gitea-actions-runner.instances.railbird = let
+    dir = "/var/lib/gitea-runner/railbird";
+  in {
+    enable = true;
+    name = "${config.networking.hostName}-railbird";
+    url = "https://dev.railbird.ai";
+    tokenFile = config.age.secrets.gitea-runner-railbird-token.path;
+    labels = ["nixos-x86_64-linux:host"];
+    hostPackages = config.services.gitea-actions-runner.instances.nix.hostPackages;
+    settings = {
+      runner.capacity = 1;
+      cache.enabled = true;
+      container = {
+        workdir_parent = "${dir}/workspace";
+        options = "--shm-size=2g";
+      };
+      host.workdir_parent = "${dir}/action-cache-dir";
+    };
+  };
+  # Both runners share one cgroup slice so their combined RAM/CPU footprint
+  # stays bounded on this 30 GiB / 24-thread desktop even when both are busy.
+  systemd.slices.gitea-runner = {
+    description = "Gitea Actions Runners";
+    sliceConfig = {
+      MemoryHigh = "18G";
+      MemoryMax = "22G";
+      MemorySwapMax = "8G";
+      CPUQuota = "1600%";
+      CPUWeight = 25;
+      IOWeight = 25;
+      ManagedOOMMemoryPressure = "kill";
+    };
+  };
+  systemd.services.gitea-runner-nix = {
+    restartIfChanged = false;
+    serviceConfig = {
+      Slice = "gitea-runner.slice";
+      ExecPaths = ["/var/lib/gitea-runner"];
+      Nice = 10;
+      IOSchedulingClass = "best-effort";
+      IOSchedulingPriority = 6;
+      CPUQuota = "1200%";
+      MemoryHigh = "13G";
+      MemoryMax = "16G";
+      MemorySwapMax = "6G";
+    };
+  };
+  systemd.services.gitea-runner-railbird = {
+    restartIfChanged = false;
+    serviceConfig = {
+      Slice = "gitea-runner.slice";
+      ExecPaths = ["/var/lib/gitea-runner"];
+      Nice = 10;
+      IOSchedulingClass = "best-effort";
+      IOSchedulingPriority = 6;
+      CPUQuota = "1200%";
+      MemoryHigh = "10G";
+      MemoryMax = "14G";
+      MemorySwapMax = "4G";
+    };
+  };
   myModules.nvidia.enable = true;
   myModules.electron.enable = true;
   myModules.wyoming.enable = false;
