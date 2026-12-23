@@ -36,6 +36,21 @@ Use these as hypotheses, not substitutes for a current snapshot.
 
 ## Host `ryzen-shine` (1.8T single ext4 root; `/nix/store` is a same-device bind mount)
 
+- Dec 21 follow-up: `~/.cache/uv` measured 24.5 GiB, but files with a single
+  hard link accounted for only 1.05 GiB of allocated blocks. Check the link
+  counts before pricing a uv cleanup. `~/.rustup/tmp` held 2.3 GiB in about
+  5,000 entries with no changes in 156 days and no live references.
+- Dec 21 Nix graph follow-up: with one installed generation and an active
+  rebuild, about 59 GiB of logical store data was reachable solely from
+  temporary roots. Project `.direnv` caches aged 14 days or more retained
+  only 2.75 GiB that no other root kept. At the same time, simulating
+  `keep-outputs=false` with all roots intact yielded about 191 GiB of
+  additional logical reclaim. Recheck after the build before pricing GC.
+  The root snapshot also surfaced 17.3 GiB in single-link Cargo outputs in
+  `/tmp/arena-turns/cargo` and `/tmp/arena-history-deploy.K8H6uOrZ/production-build`.
+  They were idle for over a week and had no live process references. Look
+  for custom Cargo output roots under `/tmp` as well as `target/` directories.
+
 - Check both `target` and `~/.cargo/build` for Dominion Arena, including
   worktrees. On Dec 10 the main checkout held 60.7 GiB in `target`. Within
   a day of cleanup its central Cargo directory held 87.3 GiB, including
