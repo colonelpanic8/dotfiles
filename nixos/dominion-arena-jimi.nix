@@ -89,6 +89,9 @@ in {
           games_at_once = 1;
         }
       ];
+      # TGG's network knows no Arcana. Used until an admin's set_agent_cards writes
+      # /var/lib/dominion/config/agent-cards.toml.
+      agent_excluded_cards."TGG Search" = ["Arcana"];
       # No forfeit for a slow decision: an agent whose provider is down waits instead.
       decision_minutes = 0;
       keep_finished_days = 0;
