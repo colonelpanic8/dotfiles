@@ -190,3 +190,26 @@ def test_agent_files_are_read_without_following_links(tmp_path):
         ai.read_untrusted(planted, 10)
     with pytest.raises(ValueError):
         ai.read_untrusted(secret, 0)
+
+
+def test_answer_goes_in_the_alerts_opening_message(monkeypatch):
+    def message(ts, text, **extra):
+        return {"ts": ts, "text": f"/alerts/{text}?channelType=slack", **extra}
+
+    def call(self, method, **body):
+        assert "." not in body["oldest"]
+        return {
+            "messages": [
+                message("4", "0.abc"),
+                message("3", "0.abc", subtype="bot_message"),
+                message("2", "0.abc", subtype="bot_message"),
+                message("1", "0.other", subtype="bot_message"),
+            ]
+        }
+
+    monkeypatch.setattr(ai.Slack, "_call", call)
+    slack = ai.Slack("C1", "token")
+    url = "https://console.cloud.google.com/monitoring/alerting/alerts/{}?project=p"
+    seen = 1797985695.9022768
+    assert slack.find_thread({"url": url.format("0.abc"), "last_seen": seen}) == "2"
+    assert slack.find_thread({"url": url.format("0.none"), "last_seen": seen}) is None

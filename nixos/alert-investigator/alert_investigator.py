@@ -790,20 +790,29 @@ class Slack:
 
     def find_thread(self, row: sqlite3.Row) -> str | None:
         """The channel message that announced this alert, if there is one."""
-        incident = json.loads(row["details"]).get("incident_id")
-        if not incident:
+        # The link's alert ID: Slack messages don't carry the incident ID.
+        alert = re.search(r"/alerts/([\w.]+)", row["url"])
+        if not alert:
             return None
         try:
             messages = self._call(
                 "conversations.history",
                 channel=self.channel,
                 limit=200,
-                oldest=str(row["last_seen"] - 86400),
+                # Slack returns nothing, without an error, past six decimals.
+                oldest=str(int(row["last_seen"]) - 86400),
             )["messages"]
         except RuntimeError as error:
             log.warning("Posting outside the alert's thread: %s", error)
             return None
-        return next((m["ts"] for m in messages if incident in json.dumps(m)), None)
+        return next(
+            (
+                m["ts"]
+                for m in reversed(messages)
+                if m.get("subtype") == "bot_message" and alert[1] in json.dumps(m)
+            ),
+            None,
+        )
 
     def post(self, text: str, row: sqlite3.Row | None = None) -> None:
         body = {"channel": self.channel, "text": text, "unfurl_links": "false"}
