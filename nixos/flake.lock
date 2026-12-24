@@ -3168,6 +3168,23 @@
         "type": "github"
       }
     },
+    "railbird": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798089251,
+        "narHash": "sha256-u6wv019oZ0dvqBYNOfx5t/DvY4ZcsMF6jeroWuMypas=",
+        "ref": "refs/heads/master",
+        "rev": "cab2765e94bc355c3f8ffb504bd12382581a5c80",
+        "shallow": true,
+        "type": "git",
+        "url": "ssh://gitea@dev.railbird.ai:1123/railbird/railbird.git"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "ssh://gitea@dev.railbird.ai:1123/railbird/railbird.git"
+      }
+    },
     "railbird-secrets": {
       "inputs": {
         "agenix": [
@@ -3367,6 +3384,7 @@
         "pyproject-build-systems": "pyproject-build-systems_2",
         "pyproject-nix": "pyproject-nix_2",
         "quickshell-tray": "quickshell-tray",
+        "railbird": "railbird",
         "railbird-secrets": "railbird-secrets",
         "rbw-passkey": "rbw-passkey",
         "repowise": "repowise",

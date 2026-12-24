@@ -15,6 +15,7 @@
 in {
   imports = [
     ../configuration.nix
+    ../railbird-support.nix
     inputs.agenix.nixosModules.default
   ];
 

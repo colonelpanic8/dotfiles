@@ -362,6 +362,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    railbird = {
+      url = "git+ssh://gitea@dev.railbird.ai:1123/railbird/railbird.git?shallow=1";
+      flake = false;
+    };
+
     railbird-secrets = {
       url = "git+ssh://gitea@dev.railbird.ai:1123/railbird/secrets-flake.git";
       inputs = {
