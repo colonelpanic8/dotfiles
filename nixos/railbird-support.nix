@@ -15,5 +15,12 @@ in {
       enable = true;
       secrets = "${inputs.railbird-secrets}/secrets";
     };
+
+    # Root cannot fetch this private input, so keep the nightly GC from deleting
+    # it before the unattended upgrade. Without its context it stays out of the
+    # system closure, which may be pushed to a public cache.
+    systemd.tmpfiles.rules = [
+      "L+ /nix/var/nix/gcroots/railbird-source - - - - ${builtins.unsafeDiscardStringContext "${inputs.railbird}"}"
+    ];
   };
 }
