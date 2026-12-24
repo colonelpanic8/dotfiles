@@ -213,3 +213,91 @@ def test_answer_goes_in_the_alerts_opening_message(monkeypatch):
     seen = 1797985695.9022768
     assert slack.find_thread({"url": url.format("0.abc"), "last_seen": seen}) == "2"
     assert slack.find_thread({"url": url.format("0.none"), "last_seen": seen}) is None
+
+
+def test_gitea_api_sends_empty_json_body_for_empty_post(monkeypatch, tmp_path):
+    calls = []
+
+    def fake_request(method, url, **kwargs):
+        calls.append((method, url, kwargs))
+        return object()
+
+    monkeypatch.setattr(ai.requests, "request", fake_request)
+    gitea = ai.Gitea(
+        {
+            "url": "https://dev.railbird.ai",
+            "owner": "railbird",
+            "bot": "alert-bot",
+            "bot_email": "alert-bot@noreply.dev.railbird.ai",
+            "repos": ["railbird"],
+        },
+        "secret",
+        tmp_path,
+    )
+    gitea.api("GET", "/repos/alert-bot/railbird")
+    gitea.api("POST", "/repos/railbird/railbird/forks")
+    assert "json" not in calls[0][2]
+    assert calls[1][2]["json"] == {}
+
+
+def test_model_attribution_in_resolve_pr_and_slack(monkeypatch, store, tmp_path):
+    assert (
+        ai.resolve_model(
+            {
+                "modelUsage": {
+                    "claude-haiku-4-5": {"costUSD": 0.02, "outputTokens": 50},
+                    "claude-opus-5-6-20261201": {"costUSD": 2.1, "outputTokens": 900},
+                }
+            },
+            "claude-opus-5-6",
+        )
+        == "claude-opus-5-6-20261201"
+    )
+    assert ai.resolve_model({}, "claude-opus-5-6") == "claude-opus-5-6"
+
+    alert = ai.gcp_alert(incident())
+    store.record(alert, HOUR)
+    row = store.claim()
+    text = ai.slack_text(
+        row,
+        result(
+            model="claude-opus-5-6",
+            effort="high",
+            pr_urls=["https://dev.railbird.ai/railbird/railbird/pulls/1"],
+        ),
+    )
+    assert "_Model: `claude-opus-5-6` (effort: high)_" in text
+
+    opened = []
+
+    class FakeGitea:
+        owner = "railbird"
+
+        def open_pr(self, name, base, patch, branch, title, body, scratch):
+            opened.append(body)
+            return "https://dev.railbird.ai/railbird/railbird/pulls/2"
+
+    work, home, scratch = (tmp_path / n for n in ("work", "home", "scratch"))
+    for d in (work, home, scratch):
+        d.mkdir()
+    (work / "railbird.patch").write_text("From 0000\nSubject: fix\n")
+    monkeypatch.setenv("AGENT_PATH", "/bin")
+    monkeypatch.setattr(ai, "run", lambda *a, **kw: None)
+    inv = ai.Investigator(
+        {
+            "agent": {"model": "claude-opus-5-6", "effort": "high"},
+            "repo_hints": {},
+            "gcp_project": "p",
+        },
+        tmp_path,
+        FakeGitea(),
+        "token",
+        None,
+    )
+    answer = result(
+        model="claude-opus-5-6",
+        effort="high",
+        prs=[{"repo": "railbird", "title": "Fix it", "body": "Details"}],
+    )
+    inv._propose(row, "railbird", "abc123", answer, work, home, scratch)
+    assert "using `claude-opus-5-6` (effort: high)" in opened[0]

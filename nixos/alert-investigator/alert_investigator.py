@@ -437,18 +437,27 @@ class Gitea:
         return run(["git", *args], cwd=cwd, env=self._env).stdout.strip()
 
     def api(self, method: str, path: str, **body: Any) -> requests.Response:
-        return requests.request(
-            method,
-            f"{self.url}/api/v1{path}",
-            headers={"Authorization": f"token {self._token}"},
-            json=body or None,
-            timeout=60,
-        )
+        kwargs: dict[str, Any] = {
+            "headers": {"Authorization": f"token {self._token}"},
+            "timeout": 60,
+        }
+        # Gitea rejects empty-body POSTs (e.g. creating a fork) without a JSON
+        # Content-Type header, so send `{}` for write methods even with no fields.
+        if body or method in {"POST", "PUT", "PATCH"}:
+            kwargs["json"] = body
+        return requests.request(method, f"{self.url}/api/v1{path}", **kwargs)
 
     def _mirror(self, name: str) -> pathlib.Path:
         path = self.mirrors / f"{name}.git"
         if path.exists():
-            self.git("remote", "update", "--prune", cwd=path)
+            # Keep auto-gc synchronous so the local clone right after cannot
+            # race with a detached repack or multi-pack-index rewrite.
+            self.git(
+                "-c", "gc.autoDetach=false",
+                "-c", "maintenance.autoDetach=false",
+                "remote", "update", "--prune",
+                cwd=path,
+            )  # fmt: skip
         else:
             self.mirrors.mkdir(parents=True, exist_ok=True)
             partial = path.with_suffix(".partial")
@@ -462,7 +471,7 @@ class Gitea:
         """Clone master with submodules; returns the base commit."""
         mirror = self._mirror(name)
         self.git(
-            "clone", "--quiet", "--no-hardlinks", "--branch", "master",
+            "clone", "--quiet", "--no-local", "--branch", "master",
             str(mirror), str(destination),
         )  # fmt: skip
         listing = ""
@@ -497,6 +506,8 @@ class Gitea:
         fork = self.api("GET", f"/repos/{self.bot}/{name}")
         if fork.status_code == 404:
             self.api("POST", f"/repos/{self.owner}/{name}/forks").raise_for_status()
+        else:
+            fork.raise_for_status()
         fork_url = f"{self.url}/{self.bot}/{name}.git"
         self.git("push", "--force", fork_url, f"HEAD:refs/heads/{branch}", cwd=clone)
         response = self.api(
@@ -618,6 +629,34 @@ Answer fields:
 """
 
 
+def resolve_model(output: dict[str, Any], configured: str) -> str:
+    """Exact model ID reported by Claude Code, falling back to the config."""
+    usage = output.get("modelUsage")
+    if not isinstance(usage, dict) or not usage:
+        return configured
+    matches = [
+        name for name in usage if name == configured or name.startswith(configured)
+    ]
+    candidates = matches or list(usage)
+    return max(
+        candidates,
+        key=lambda name: (
+            (usage[name].get("costUSD") or 0) if isinstance(usage[name], dict) else 0,
+            (usage[name].get("outputTokens") or 0)
+            if isinstance(usage[name], dict)
+            else 0,
+        ),
+    )
+
+
+def format_model(result: dict[str, Any]) -> str:
+    model = (result.get("model") or "").strip()
+    if not model:
+        return ""
+    effort = (result.get("effort") or "").strip()
+    return f"`{model}` (effort: {effort})" if effort else f"`{model}`"
+
+
 class Investigator:
     def __init__(
         self, config: dict[str, Any], state: pathlib.Path, gitea: Gitea,
@@ -693,6 +732,9 @@ class Investigator:
                 f"claude exited {completed.returncode}: {tail}"
             ) from None
         answer["cost_usd"] = output.get("total_cost_usd")
+        answer["model"] = resolve_model(output, self.config["model"])
+        if effort := self.config.get("effort"):
+            answer["effort"] = effort
         return answer
 
     def _propose(self, row, name, base, answer, work, home, scratch) -> None:
@@ -710,8 +752,10 @@ class Investigator:
         described = next((p for p in answer["prs"] if p["repo"].endswith(name)), None)
         title = described["title"] if described else answer["headline"]
         body = described["body"] if described else answer["evaluation"]
+        model = format_model(answer)
+        by_model = f" using {model}" if model else ""
         body += (
-            f"\n\n---\nOpened by the alert investigator for [{row['title']}]"
+            f"\n\n---\nOpened by the alert investigator{by_model} for [{row['title']}]"
             f"({row['url']}). CI runs without secrets on this fork, so checks that"
             " need them fail until someone has read the diff and pushed the branch"
             f" to {self.gitea.owner}/{name}."
@@ -725,7 +769,10 @@ class Investigator:
             )
             answer["pr_urls"].append(url)
         except (RuntimeError, requests.RequestException) as error:
-            log.error("Could not open a PR in %s: %s", name, error)
+            detail = ""
+            if isinstance(error, requests.HTTPError) and error.response is not None:
+                detail = f" ({error.response.text.strip()[:500]})"
+            log.error("Could not open a PR in %s: %s%s", name, error, detail)
             answer["pr_errors"].append(name)
 
 
@@ -764,6 +811,8 @@ def slack_text(row: sqlite3.Row, result: dict[str, Any]) -> str:
         " service log."
         for name in result["pr_errors"]
     ]
+    if model := format_model(result):
+        footer.append(f"_Model: {escape(model)}_")
     text = "\n".join(lines)
     if len(text) > SLACK_TEXT_LIMIT:
         text = text[:SLACK_TEXT_LIMIT] + "…"
