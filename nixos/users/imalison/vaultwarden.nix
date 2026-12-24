@@ -104,7 +104,8 @@ in {
           email = "ivanmalison@gmail.com";
           base_url = serverUrl;
           login_method = "passkey";
-          lock_timeout = 900;
+          # Idle seconds; each use restarts the countdown.
+          lock_timeout = 12 * 60 * 60;
           pinentry =
             if desktop
             then pkgs.pinentry-qt
@@ -136,6 +137,8 @@ in {
         Unit = {
           Description = "Bitwarden agent with YubiKey passkey support";
           PartOf = ["graphical-session.target"];
+          # The agent reads its config only at startup.
+          X-Restart-Triggers = ["${config.home.file."${config.xdg.configHome}/rbw/config.json".source}"];
         };
         Service = {
           ExecStart = "${rbw}/bin/rbw-agent --no-daemonize";
