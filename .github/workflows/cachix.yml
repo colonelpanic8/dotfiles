@@ -109,5 +109,6 @@ jobs:
             --no-link \
             --print-build-logs \
             ./nixos#hyprland-stuff \
+            --override-input railbird path:./nixos/ci/railbird-stub \
             --override-input railbird-secrets path:./nixos/ci/railbird-secrets-stub \
             --override-input imalison-taffybar/taffybar "git+file://${GITHUB_WORKSPACE}/dotfiles/config/taffybar/taffybar"

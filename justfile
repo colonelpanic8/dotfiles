@@ -7,6 +7,7 @@ set shell := ["bash", "-lc"]
 
 cachix_cache := "colonelpanic8-dotfiles"
 nixos_dir := "nixos"
+railbird_stub := "nixos/ci/railbird-stub"
 railbird_secrets_stub := "nixos/ci/railbird-secrets-stub"
 
 # Build the NixOS system closure for `host` and push any new /nix/store paths to Cachix.
@@ -30,6 +31,7 @@ cachix-populate host="strixi-minaj":
       --print-build-logs \
       --print-out-paths \
       ./{{nixos_dir}}#nixosConfigurations.{{host}}.config.system.build.toplevel \
+      --override-input railbird path:./{{railbird_stub}} \
       --override-input railbird-secrets ./{{railbird_secrets_stub}}
   )
 
