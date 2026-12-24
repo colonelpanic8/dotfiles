@@ -273,16 +273,19 @@ def test_model_attribution_in_resolve_pr_and_slack(monkeypatch, store, tmp_path)
     class FakeGitea:
         owner = "railbird"
 
-        def open_pr(self, name, base, patch, branch, title, body, scratch):
-            opened.append(body)
-            return "https://dev.railbird.ai/railbird/railbird/pulls/2"
+        def open_pr(
+            self, name, base, patch, branch, title, body, scratch, *, same_repo=False
+        ):
+            opened.append((same_repo, body))
+            return {
+                "url": "https://dev.railbird.ai/railbird/railbird/pulls/2",
+                "number": 2,
+                "head_sha": "deadbeef",
+            }
 
-    work, home, scratch = (tmp_path / n for n in ("work", "home", "scratch"))
-    for d in (work, home, scratch):
-        d.mkdir()
-    (work / "railbird.patch").write_text("From 0000\nSubject: fix\n")
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
     monkeypatch.setenv("AGENT_PATH", "/bin")
-    monkeypatch.setattr(ai, "run", lambda *a, **kw: None)
     inv = ai.Investigator(
         {
             "agent": {"model": "claude-opus-5-6", "effort": "high"},
@@ -299,5 +302,384 @@ def test_model_attribution_in_resolve_pr_and_slack(monkeypatch, store, tmp_path)
         effort="high",
         prs=[{"repo": "railbird", "title": "Fix it", "body": "Details"}],
     )
-    inv._propose(row, "railbird", "abc123", answer, work, home, scratch)
-    assert "using `claude-opus-5-6` (effort: high)" in opened[0]
+    patch = b"diff --git a/railbird/foo.py b/railbird/foo.py\n+x = 1\n"
+    inv._propose(row, "railbird", "abc123", patch, ["railbird"], answer, scratch)
+    assert opened[0][0] is False
+    assert "using `claude-opus-5-6` (effort: high)" in opened[0][1]
+
+
+def test_patch_policy_guardrails():
+    policy = {
+        "enabled": True,
+        "repos": ["railbird"],
+        "allowed_prefixes": ["railbird/", "tests/"],
+        "denied_patterns": [".gitea/", "terraform/", "alembic/"],
+        "max_files": 2,
+        "max_lines": 5,
+    }
+    good_patch = (
+        b"diff --git a/railbird/api.py b/railbird/api.py\n"
+        b"--- a/railbird/api.py\n"
+        b"+++ b/railbird/api.py\n"
+        b"@@ -1 +1 @@\n"
+        b"-old\n"
+        b"+new\n"
+    )
+    high = result(verdict="bug", confidence="high")
+    ok, _ = ai.check_patch_policy("railbird", good_patch, high, ["railbird"], policy)
+    assert ok
+
+    # Medium confidence, wrong repo, multi-repo, restricted path, binary, submodule, too big
+    assert not ai.check_patch_policy(
+        "railbird",
+        good_patch,
+        result(verdict="bug", confidence="medium"),
+        ["railbird"],
+        policy,
+    )[0]
+    assert not ai.check_patch_policy(
+        "railbird-mobile", good_patch, high, ["railbird-mobile"], policy
+    )[0]
+    assert not ai.check_patch_policy(
+        "railbird", good_patch, high, ["railbird", "railbird-mobile"], policy
+    )[0]
+    wf_patch = b"diff --git a/.gitea/workflows/x.yaml b/.gitea/workflows/x.yaml\n+hi\n"
+    assert not ai.check_patch_policy("railbird", wf_patch, high, ["railbird"], policy)[
+        0
+    ]
+    tf_patch = b"diff --git a/terraform/main.tf b/terraform/main.tf\n+hi\n"
+    assert not ai.check_patch_policy("railbird", tf_patch, high, ["railbird"], policy)[
+        0
+    ]
+    bin_patch = (
+        b"diff --git a/railbird/a.bin b/railbird/a.bin\nGIT binary patch\nliteral 1\n"
+    )
+    assert not ai.check_patch_policy("railbird", bin_patch, high, ["railbird"], policy)[
+        0
+    ]
+    sub_patch = (
+        b"diff --git a/railbird/sub b/railbird/sub\n"
+        b"old mode 160000\n"
+        b"+Subproject commit abcdef\n"
+    )
+    assert not ai.check_patch_policy("railbird", sub_patch, high, ["railbird"], policy)[
+        0
+    ]
+    big_patch = b"diff --git a/railbird/a.py b/railbird/a.py\n" + b"+line\n" * 6
+    assert not ai.check_patch_policy("railbird", big_patch, high, ["railbird"], policy)[
+        0
+    ]
+
+
+def test_run_model_supports_agy_provider(monkeypatch, tmp_path):
+    captured = {}
+
+    def fake_run(cmd, **kwargs):
+        captured["cmd"] = cmd
+        captured["input"] = kwargs.get("input")
+        return type(
+            "Done",
+            (),
+            {
+                "returncode": 0,
+                "stdout": json.dumps(
+                    {
+                        "status": "SUCCESS",
+                        "structured_output": {
+                            "approved": True,
+                            "confidence": "high",
+                            "reason": "ok",
+                        },
+                    }
+                ),
+                "stderr": "",
+            },
+        )()
+
+    monkeypatch.setenv("AGENT_PATH", "/bin")
+    monkeypatch.setattr(ai.subprocess, "run", fake_run)
+    work, home = tmp_path / "work", tmp_path / "home"
+    work.mkdir()
+    home.mkdir()
+    inv = ai.Investigator(
+        {
+            "agent": {"provider": "agy", "model": "gemini-4-neon-high"},
+            "repo_hints": {},
+            "gcp_project": "p",
+        },
+        tmp_path,
+        object(),
+        "claude-tok",
+        None,
+        antigravity_token=b'{"access_token":"secret"}',
+    )
+    parsed, meta = inv._run_model(
+        {"provider": "agy", "model": "gemini-4-neon-high", "timeout_minutes": 10},
+        work,
+        home,
+        {},
+        "review this",
+        ai.REVIEW_SCHEMA,
+    )
+    assert parsed["approved"] is True
+    assert meta["model"] == "gemini-4-neon-high"
+    assert (
+        home / ".gemini/antigravity-cli/antigravity-oauth-token"
+    ).read_bytes() == b'{"access_token":"secret"}'
+    assert "agy" in captured["cmd"]
+    assert "--no-server" in captured["cmd"]
+    assert captured["input"] is None
+
+
+def test_auto_merge_and_deploy_flow_and_rejection(monkeypatch, store, tmp_path):
+    alert = ai.gcp_alert(incident())
+    store.record(alert, HOUR)
+    row = store.claim()
+
+    class FakeGitea:
+        owner = "railbird"
+        url = "https://dev.railbird.ai"
+
+        def __init__(self):
+            self.calls = []
+
+        def open_pr(
+            self, name, base, patch, branch, title, body, scratch, *, same_repo=False
+        ):
+            self.calls.append(("open_pr", name, branch, same_repo, body))
+            return {
+                "url": "https://dev.railbird.ai/railbird/railbird/pulls/42",
+                "number": 42,
+                "head_sha": "headsha42",
+            }
+
+        def wait_for_statuses(
+            self, name, sha, prefixes, timeout_s, *, require_combined_success=False
+        ):
+            self.calls.append(("wait", sha, tuple(prefixes), require_combined_success))
+            return [
+                {
+                    "context": prefixes[0],
+                    "status": "success",
+                    "target_url": "/railbird/railbird/actions/runs/99",
+                }
+            ]
+
+        def merge_pr(self, name, number):
+            self.calls.append(("merge", name, number))
+            return "mergesha99"
+
+        def dispatch_workflow(self, name, workflow, ref, inputs):
+            self.calls.append(("dispatch", name, workflow, ref, inputs))
+
+    policy = {
+        "enabled": True,
+        "repos": ["railbird"],
+        "allowed_prefixes": ["railbird/", "tests/"],
+        "denied_patterns": [".gitea/"],
+        "max_files": 10,
+        "max_lines": 100,
+        "required_checks": ["No Python", "Python"],
+        "deploy_workflow": "deploy-api.yaml",
+        "deploy_check": "Deploy API (canary -> prod)",
+    }
+    patch = b"diff --git a/railbird/x.py b/railbird/x.py\n-a\n+b\n"
+    monkeypatch.setenv("AGENT_PATH", "/bin")
+
+    # Approved -> same_repo PR, CI wait, merge, image wait, deploy dispatch + wait
+    gitea = FakeGitea()
+    inv = ai.Investigator(
+        {
+            "agent": {"provider": "agy", "model": "gemini-4-neon-high"},
+            "reviewer": {
+                "provider": "claude",
+                "model": "claude-opus-5-6",
+                "effort": "high",
+            },
+            "auto_merge": policy,
+            "repo_hints": {},
+            "gcp_project": "p",
+        },
+        tmp_path,
+        gitea,
+        "tok",
+        None,
+    )
+
+    def fake_review(row, name, base, patch, answer, title, body, scratch):
+        answer["reviewer_model"] = "claude-opus-5-6"
+        answer["reviewer_effort"] = "high"
+        return {"approved": True, "confidence": "high", "reason": "clean fix"}
+
+    monkeypatch.setattr(inv, "_review_patch", fake_review)
+    scratch = tmp_path / "s1"
+    scratch.mkdir()
+    ans = result(
+        verdict="bug",
+        confidence="high",
+        model="gemini-4-neon-high",
+        deployments=[],
+        prs=[{"repo": "railbird", "title": "Fix bug", "body": "Body"}],
+    )
+    inv._propose(row, "railbird", "base1", patch, ["railbird"], ans, scratch)
+    assert gitea.calls[0][:4] == (
+        "open_pr",
+        "railbird",
+        f"alert-bot/{row['key'].replace(':', '-')}",
+        True,
+    )
+    assert ("merge", "railbird", 42) in gitea.calls
+    assert (
+        "dispatch",
+        "railbird",
+        "deploy-api.yaml",
+        "master",
+        {"image_tag": "mergesha99"},
+    ) in gitea.calls
+    assert ans["deployments"][0]["status"] == "deployed"
+    msg = ai.slack_text(row, ans, responders=["U05N3JJ8UKU"])
+    assert ":rocket: *Auto-merged & deployed (canary -> prod):*" in msg
+    assert (
+        "`gemini-4-neon-high` (investigator), `claude-opus-5-6` (effort: high) (reviewer)"
+        in msg
+    )
+    assert "<@U05N3JJ8UKU>" not in msg
+
+    # Reviewer rejects -> fork PR only, no merge/deploy, responder tagged in Slack
+    gitea2 = FakeGitea()
+    inv.gitea = gitea2
+
+    def fake_reject(row, name, base, patch, answer, title, body, scratch):
+        answer["reviewer_model"] = "claude-opus-5-6"
+        answer["reviewer_effort"] = "high"
+        return {
+            "approved": False,
+            "confidence": "medium",
+            "reason": "needs migration check",
+        }
+
+    monkeypatch.setattr(inv, "_review_patch", fake_reject)
+    scratch2 = tmp_path / "s2"
+    scratch2.mkdir()
+    ans2 = result(
+        verdict="bug",
+        confidence="high",
+        model="gemini-4-neon-high",
+        deployments=[],
+        prs=[{"repo": "railbird", "title": "Fix bug", "body": "Body"}],
+    )
+    inv._propose(row, "railbird", "base1", patch, ["railbird"], ans2, scratch2)
+    assert gitea2.calls[0][3] is False
+    assert len(gitea2.calls) == 1
+    assert ans2["deployments"] == []
+    msg2 = ai.slack_text(row, ans2, responders=["U05N3JJ8UKU"])
+    assert "*Fix proposed:*" in msg2
+    assert "_Review held auto-merge:_ needs migration check" in msg2
+    assert "*Follow-up:* <@U05N3JJ8UKU>" in msg2
+
+
+def test_incident_responder_tagging_rules(store):
+    alert = ai.gcp_alert(incident())
+    store.record(alert, HOUR)
+    row = store.claim()
+
+    # Pure noise: no ping
+    noise = result(verdict="noise", confidence="high", next_step="Nothing")
+    assert not ai.needs_responder(noise)
+    assert "<@U1>" not in ai.slack_text(row, noise, responders=["U1"])
+
+    # Noise with manual next step: ping
+    noise_action = result(
+        verdict="noise", confidence="high", next_step="Archive in Sentry"
+    )
+    assert ai.needs_responder(noise_action)
+
+    # Low/medium confidence bug without PR: ping
+    uncertain = result(verdict="bug", confidence="medium", next_step="Nothing")
+    assert ai.needs_responder(uncertain)
+    assert "*Follow-up:* <@U1>" in ai.slack_text(row, uncertain, responders=["U1"])
+
+    # Failed deploy: ping
+    failed_deploy = result(
+        verdict="bug",
+        confidence="high",
+        pr_urls=["https://dev.railbird.ai/railbird/railbird/pulls/1"],
+        deployments=[
+            {
+                "pr_url": "https://dev.railbird.ai/railbird/railbird/pulls/1",
+                "status": "deploy_failed",
+                "detail": "smoke failed",
+            }
+        ],
+    )
+    assert ai.needs_responder(failed_deploy)
+    msg = ai.slack_text(row, failed_deploy, responders=["U1"])
+    assert "Auto-merge/deploy failed (deploy)" in msg
+    assert "*Follow-up:* <@U1>" in msg
+
+
+def test_wait_for_statuses_polls_and_detects_failure(monkeypatch, tmp_path):
+    responses = iter(
+        [
+            {
+                "state": "pending",
+                "statuses": [{"context": "Python / Checks", "status": "pending"}],
+            },
+            {
+                "state": "success",
+                "statuses": [
+                    {"context": "No Python / No Python", "status": "success"},
+                    {"context": "Python / Checks", "status": "success"},
+                ],
+            },
+        ]
+    )
+
+    class FakeResp:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self._payload
+
+    gitea = ai.Gitea(
+        {
+            "url": "https://dev.railbird.ai",
+            "owner": "railbird",
+            "bot": "alert-bot",
+            "bot_email": "alert-bot@noreply.dev.railbird.ai",
+            "repos": ["railbird"],
+        },
+        "tok",
+        tmp_path,
+    )
+    monkeypatch.setattr(
+        gitea, "api", lambda method, path, **body: FakeResp(next(responses))
+    )
+    monkeypatch.setattr(ai.time, "sleep", lambda _: None)
+    matched = gitea.wait_for_statuses(
+        "railbird", "abc123", ["No Python", "Python"], 60, require_combined_success=True
+    )
+    assert len(matched) == 2
+
+    monkeypatch.setattr(
+        gitea,
+        "api",
+        lambda method, path, **body: FakeResp(
+            {
+                "state": "failure",
+                "statuses": [
+                    {
+                        "context": "Python / Fast Tests",
+                        "status": "failure",
+                        "description": "failed",
+                    }
+                ],
+            }
+        ),
+    )
+    with pytest.raises(RuntimeError, match="Python / Fast Tests"):
+        gitea.wait_for_statuses("railbird", "abc123", ["No Python", "Python"], 60)
