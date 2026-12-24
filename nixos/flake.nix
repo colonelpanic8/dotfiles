@@ -479,7 +479,7 @@
     # Pin by REV, never by branch: generated assembly branches move on rebuild.
     # Each rebuild also pushes a dated tag, so older revs stay fetchable.
     t3code = {
-      url = "github:colonelpanic8/t3code/087e2fa2b4d72b1b6bb6dfb258b15af84592fc3d";
+      url = "github:colonelpanic8/t3code/5044777e34592f7e226dc03a6de1daecf77379bb";
       # No nixpkgs.follows: its pnpmDeps hash depends on the fetchPnpmDeps
       # version, so build against the nixpkgs its own flake.lock pins.
       inputs = {
