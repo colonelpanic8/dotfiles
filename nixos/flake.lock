@@ -3171,10 +3171,10 @@
     "railbird": {
       "flake": false,
       "locked": {
-        "lastModified": 1798091919,
-        "narHash": "sha256-zPbfz3z8i5RQ0Vm3WpEzpkaDItbH1JZ6xI/ALJULn1c=",
+        "lastModified": 1798096569,
+        "narHash": "sha256-yEyeCFfSmkfy0Pw0ZW4CDyKEZ8BrLlyyyMEyMgDCrog=",
         "ref": "refs/heads/master",
-        "rev": "49ac32812512a3cf134099c2ec01b1d97d5b31fa",
+        "rev": "73479be0ca92ceae69d02b86374eae2ed965652f",
         "shallow": true,
         "type": "git",
         "url": "ssh://gitea@dev.railbird.ai:1123/railbird/railbird.git"
@@ -3198,11 +3198,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798090845,
-        "narHash": "sha256-t+VrPE/TJX3Tf5eVNEM1g2n/ywjxrPOExwByKZaepks=",
+        "lastModified": 1798096570,
+        "narHash": "sha256-iYGYuXTi6A420SdP4lZ+M2YKDyXSC5AHy/Un81siGbs=",
         "ref": "refs/heads/master",
-        "rev": "a9f5d679aaa421fa9db75e184b2479251efa9194",
-        "revCount": 178,
+        "rev": "1a0a1a6b1c856388d3b24180d672e5947bb93721",
+        "revCount": 180,
         "type": "git",
         "url": "ssh://gitea@dev.railbird.ai:1123/railbird/secrets-flake.git"
       },
