@@ -106,7 +106,9 @@
         sentry = {
           url = "https://us.sentry.io";
           org = "railbird";
-          query = "is:unresolved level:[error,fatal]";
+          # That OS build is Google Play's pre-launch robot, which runs every
+          # Android release; issues that real devices also hit still match.
+          query = "is:unresolved level:[error,fatal] !os.build:QKR1.191246.002";
           min_users = 1;
           poll_minutes = 5;
         };

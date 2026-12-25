@@ -13,7 +13,8 @@ is needed).
    `monitoring-alerts-investigator` Pub/Sub topic
    (`terraform/modules/alerting/investigator.tf` in `railbird`). Sentry is
    polled for unresolved errors that are new, regressed or escalating; issues
-   that exist at first start are skipped.
+   that exist at first start are skipped, as are those seen only on Google
+   Play's pre-launch robot.
 2. **Queue.** SQLite in `/var/lib/alert-investigator`. Alerts with the same
    policy, condition and labels (pods and nodes aside) are one problem, and it
    is investigated again only after `cooldown_hours`. At most `max_per_day` runs

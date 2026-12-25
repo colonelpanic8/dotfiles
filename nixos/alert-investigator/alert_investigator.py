@@ -400,6 +400,11 @@ def trim_event(event: dict[str, Any]) -> dict[str, Any]:
         for tag in event.get("tags") or []
         if not tag.get("key", "").startswith("user")
     ]
+    trimmed["context"] = {
+        key: value
+        for key, value in (event.get("context") or {}).items()
+        if not key.startswith("user")
+    }
     trimmed["entries"] = entries
     return trimmed
 

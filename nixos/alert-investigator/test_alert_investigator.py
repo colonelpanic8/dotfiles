@@ -181,6 +181,19 @@ def test_sentry_skips_the_backlog_then_queues_new_and_regressed_issues(store):
     assert store.claim()["key"] == "sentry:1"
 
 
+def test_sentry_event_keeps_logged_context_but_not_the_user():
+    trimmed = ai.trim_event(
+        {
+            "user": {"id": "51"},
+            "tags": [{"key": "user", "value": "id:51"}, {"key": "os", "value": "A"}],
+            "context": {"context_0": "ERROR_CODE_DECODING_FAILED", "userId": 51},
+        }
+    )
+    assert trimmed["context"] == {"context_0": "ERROR_CODE_DECODING_FAILED"}
+    assert trimmed["tags"] == [{"key": "os", "value": "A"}]
+    assert "user" not in trimmed
+
+
 def test_agent_files_are_read_without_following_links(tmp_path):
     secret = tmp_path / "secret"
     secret.write_text("s")
