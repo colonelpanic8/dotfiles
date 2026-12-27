@@ -21,8 +21,9 @@ is needed).
    policy, condition and labels (pods and nodes aside) are one problem, and it
    is investigated again only after `cooldown_hours`. Within a Sentry group
    each distinct fatal stack has its own cooldown. The signature uses the
-   exception type, library names and functions in the last eight frames,
-   ignoring addresses and install paths. A truncated stack can have a
+   exception type, library names and functions in the last eight frames.
+   Android app frames without symbols use offsets within the loaded library
+   so relocation and install paths have no effect. A truncated stack can have a
    different signature. Group counts include other signatures. At most
    `max_per_day` investigations run in 24 hours and the rest wait.
 3. **Investigator agent.** Runs in bubblewrap on fresh clones of `railbird` and

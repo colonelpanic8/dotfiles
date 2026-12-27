@@ -230,6 +230,25 @@ def crash(minute, symbol="APerformanceHint_closeSession"):
     }
 
 
+def test_unsymbolicated_app_frames_distinguish_call_sites_across_relocations():
+    def signature(installation, base, offset):
+        event = crash(installation)
+        frame = event["entries"][0]["data"]["values"][0]["stacktrace"]["frames"][0]
+        frame["instructionAddr"] = hex(base + offset)
+        event["entries"].append(
+            {
+                "type": "debugmeta",
+                "data": {
+                    "images": [{"code_file": frame["package"], "image_addr": hex(base)}]
+                },
+            }
+        )
+        return ai.crash_signature(event)
+
+    assert signature(1, 0x1000, 0x123) == signature(2, 0x8000, 0x123)
+    assert signature(1, 0x1000, 0x123) != signature(1, 0x1000, 0x456)
+
+
 def test_ongoing_fatal_uses_fresh_stack_and_deduplicates_across_polls_and_restarts(
     store, monkeypatch
 ):

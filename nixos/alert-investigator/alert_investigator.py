@@ -331,6 +331,14 @@ def sentry_time(value: str | None) -> float:
 
 def crash_signature(event: dict[str, Any]) -> str:
     """Split generic fatal groups by stack, ignoring ASLR, install paths and users."""
+    app_bases = {
+        image["code_file"]: int(image["image_addr"], 16)
+        for entry in event.get("entries") or []
+        if entry.get("type") == "debugmeta"
+        for image in (entry.get("data") or {}).get("images") or []
+        if (image.get("code_file") or "").startswith("/data/app/")
+        and re.fullmatch(r"0x[0-9a-fA-F]+", str(image.get("image_addr")))
+    }
     frames = []
     for entry in event.get("entries") or []:
         if entry.get("type") != "exception":
@@ -339,9 +347,17 @@ def crash_signature(event: dict[str, Any]) -> str:
             stack = (exc.get("stacktrace") or {}).get("frames") or []
             for frame in stack[-8:]:
                 path = frame.get("package") or frame.get("filename") or ""
-                frames.append(
-                    (exc.get("type"), path.rsplit("/", 1)[-1], frame.get("function"))
-                )
+                function = frame.get("function")
+                # Unsymbolicated Android app frames need a stable call site.
+                # System-library offsets vary by phone and OS build.
+                address = str(frame.get("instructionAddr"))
+                if (
+                    not function
+                    and path in app_bases
+                    and re.fullmatch(r"0x[0-9a-fA-F]+", address)
+                ):
+                    function = int(address, 16) - app_bases[path]
+                frames.append((exc.get("type"), path.rsplit("/", 1)[-1], function))
     if not frames:
         return ""
     return hashlib.sha256(json.dumps(frames).encode()).hexdigest()[:16]
