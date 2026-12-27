@@ -1,5 +1,5 @@
 {
-  "text": "Use Opus 5.6 (claude-opus-5-6) for subagents that build, research or implement. Use Gemini Neon (gemini-4-neon via Antigravity) only for reviews and second opinions. Neon agents already running finish their work.",
-  "set_at": "2026-12-23T22:38:05-08:00",
-  "expires_at": "2026-12-30T22:38:05-08:00"
+  "text": "Use Astra (gpt-6.3-astra via Codex) for all new subagents, including implementation, research, and review.",
+  "set_at": "2026-12-26T17:09:47-08:00",
+  "expires_at": "2027-01-02T17:09:47-08:00"
 }
