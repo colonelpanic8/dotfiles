@@ -41,8 +41,10 @@ is needed).
 5. **PRs, auto-merge, and deploy.**
    - **Approved high-confidence `railbird` fixes:** pushed to an `alert-bot/*`
      branch on `railbird/railbird` so full CI runs; once `No Python*` and
-     `Python*` pass, `alert-bot` merges the PR, waits for the `railbird-full`
-     image build on `master`, and dispatches `.gitea/workflows/deploy-api.yaml`
+     `Python*` pass, `alert-bot` asks Gitea to merge the reviewed head. It
+     verifies the merged head and target branch, then uses the PR's
+     `merge_commit_sha` to wait for the `railbird-full` image build on `master`
+     and dispatch `.gitea/workflows/deploy-api.yaml` with that image tag
      (which runs targeted canary -> prod Terraform deploys with `checkout_smoke`
      and `api_smoke`).
    - **All other fixes** (medium/low confidence, rejected by policy/reviewer, or

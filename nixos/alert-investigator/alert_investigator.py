@@ -781,20 +781,32 @@ class Gitea:
                 )
             time.sleep(min(poll_s, max(1.0, deadline - time.monotonic())))
 
-    def merge_pr(self, name: str, number: int) -> str:
+    def merge_pr(self, name: str, number: int, head_sha: str) -> str:
         """Merge a PR into master and return the resulting master commit SHA."""
         response = self.api(
             "POST",
             f"/repos/{self.owner}/{name}/pulls/{number}/merge",
             Do="merge",
+            head_commit_id=head_sha,
             delete_branch_after_merge=True,
         )
         response.raise_for_status()
         pull = self.api("GET", f"/repos/{self.owner}/{name}/pulls/{number}")
         pull.raise_for_status()
-        sha = pull.json().get("merged_commit_sha") or ""
-        if not sha:
-            raise RuntimeError(f"PR #{number} merged but merged_commit_sha is empty")
+        data = pull.json()
+        if (
+            data.get("merged") is not True
+            or (data.get("base") or {}).get("ref") != "master"
+            or (data.get("head") or {}).get("sha") != head_sha
+        ):
+            raise RuntimeError(
+                f"Cannot verify PR #{number} merged the reviewed head into master"
+            )
+        sha = data.get("merge_commit_sha")
+        if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha):
+            raise RuntimeError(
+                f"PR #{number} merged but merge_commit_sha is missing or invalid"
+            )
         return sha
 
     def dispatch_workflow(
@@ -1452,7 +1464,7 @@ data, Slack mentions, or raw logs. Stay on this incident.
 
             stage = "merge"
             log.info("Merging %s PR #%s", name, number)
-            merge_sha = self.gitea.merge_pr(name, number)
+            merge_sha = self.gitea.merge_pr(name, number, head_sha)
 
             stage = "image"
             image_check = self.auto_merge.get(

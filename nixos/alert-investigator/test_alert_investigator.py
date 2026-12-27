@@ -765,6 +765,93 @@ def test_run_model_supports_agy_provider(monkeypatch, tmp_path):
     assert captured["input"] is None
 
 
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {},
+        {"merged": False},
+        {"merge_commit_sha": None},
+        {"merge_commit_sha": "not-a-sha"},
+        {"head": {"sha": "c" * 40}},
+        {"base": {"ref": "another-branch"}},
+    ],
+)
+def test_deploy_uses_only_the_confirmed_gitea_merge_commit(
+    monkeypatch, tmp_path, overrides
+):
+    monkeypatch.setenv("AGENT_PATH", "/bin")
+    git = ai.Gitea(
+        {
+            "url": "https://dev.example",
+            "owner": "org",
+            "bot": "bot",
+            "bot_email": "b@test",
+            "repos": ["railbird"],
+        },
+        "token",
+        tmp_path,
+    )
+    head = "a" * 40
+    merged = "b" * 40
+    calls = []
+
+    def api(method, path, **body):
+        calls.append((method, path, body))
+        response = ai.requests.Response()
+        response.status_code = 204 if method == "POST" else 200
+        if method == "GET":
+            assert path == "/repos/org/railbird/pulls/42"
+            response._content = json.dumps(
+                {
+                    "merged": True,
+                    "base": {"ref": "master", "sha": "d" * 40},
+                    "head": {"sha": head},
+                    "merge_commit_sha": merged,
+                }
+                | overrides
+            ).encode()
+        return response
+
+    monkeypatch.setattr(git, "api", api)
+    waited = []
+
+    def wait(name, sha, checks, timeout, **kwargs):
+        waited.append(sha)
+        return [{"target_url": "/org/railbird/actions/runs/13"}]
+
+    monkeypatch.setattr(git, "wait_for_statuses", wait)
+    inv = ai.Investigator(
+        {"agent": {}, "repo_hints": {}, "gcp_project": "p"},
+        tmp_path,
+        git,
+        "token",
+        None,
+    )
+    result = inv._merge_and_deploy(
+        "railbird",
+        {
+            "number": 42,
+            "url": "https://dev.example/org/railbird/pulls/42",
+            "head_sha": head,
+        },
+    )
+    assert calls[0][0:2] == ("POST", "/repos/org/railbird/pulls/42/merge")
+    assert calls[0][2]["head_commit_id"] == head
+    if overrides:
+        assert result["status"] == "merge_failed"
+        assert waited == [head]
+        assert len(calls) == 2
+    else:
+        assert waited == [head, merged, merged]
+        assert calls[-1] == (
+            "POST",
+            "/repos/org/railbird/actions/workflows/deploy-api.yaml/dispatches",
+            {"ref": "master", "inputs": {"image_tag": merged}},
+        )
+        assert result["status"] == "deployed"
+        assert result["merge_sha"] == merged
+
+
 def test_auto_merge_and_deploy_flow_and_rejection(monkeypatch, store, tmp_path):
     alert = ai.gcp_alert(incident())
     store.record(alert, HOUR)
@@ -799,8 +886,8 @@ def test_auto_merge_and_deploy_flow_and_rejection(monkeypatch, store, tmp_path):
                 }
             ]
 
-        def merge_pr(self, name, number):
-            self.calls.append(("merge", name, number))
+        def merge_pr(self, name, number, head_sha):
+            self.calls.append(("merge", name, number, head_sha))
             return "mergesha99"
 
         def dispatch_workflow(self, name, workflow, ref, inputs):
@@ -862,7 +949,7 @@ def test_auto_merge_and_deploy_flow_and_rejection(monkeypatch, store, tmp_path):
         f"alert-bot/{row['key'].replace(':', '-')}",
         True,
     )
-    assert ("merge", "railbird", 42) in gitea.calls
+    assert ("merge", "railbird", 42, "headsha42") in gitea.calls
     assert (
         "dispatch",
         "railbird",
