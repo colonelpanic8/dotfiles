@@ -41,6 +41,9 @@
     ripgrep
     ruff
   ]);
+  # Exclude Google Play's pre-launch robot both from the issue search and
+  # when selecting fresh events from groups that also affect real users.
+  sentryEvents = "level:[error,fatal] !os.build:QKR1.191246.002";
   settings = {
     cooldown_hours = 24;
     gcp_project = "railbird-infra";
@@ -86,6 +89,15 @@
     slack = {
       channel = "C07DX9VCUKB"; # #prod-alerts
       incident_responders = ["U05N3JJ8UKU"]; # Ivan
+      threads = {
+        poll_seconds = 60;
+        lookback_days = 7;
+        max_per_day = 24;
+        provider = "claude";
+        model = "claude-opus-5-6";
+        effort = "low";
+        timeout_minutes = 3;
+      };
     };
     gitea = {
       url = "https://dev.railbird.ai";
@@ -106,11 +118,12 @@
         sentry = {
           url = "https://us.sentry.io";
           org = "railbird";
-          # That OS build is Google Play's pre-launch robot, which runs every
-          # Android release; issues that real devices also hit still match.
-          query = "is:unresolved level:[error,fatal] !os.build:QKR1.191246.002";
+          query = "is:unresolved ${sentryEvents}";
+          event_query = sentryEvents;
           min_users = 1;
           poll_minutes = 5;
+          spike_events = 5;
+          spike_minutes = 60;
         };
       };
   };

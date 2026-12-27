@@ -12,13 +12,19 @@ is needed).
 1. **Sources.** Cloud Monitoring policies publish to the
    `monitoring-alerts-investigator` Pub/Sub topic
    (`terraform/modules/alerting/investigator.tf` in `railbird`). Sentry is
-   polled for unresolved errors that are new, regressed or escalating; issues
-   that exist at first start are skipped, as are those seen only on Google
-   Play's pre-launch robot.
+   polled every five minutes for new, regressed and escalating issues. It
+   also watches for a fresh fatal event or a burst of five events in an hour
+   in an already open group. Both searches exclude Google Play's pre-launch
+   robot. The first poll establishes a baseline. An upgrade from state-only
+   cursors checks the last polling interval and skips older events.
 2. **Queue.** SQLite in `/var/lib/alert-investigator`. Alerts with the same
    policy, condition and labels (pods and nodes aside) are one problem, and it
-   is investigated again only after `cooldown_hours`. At most `max_per_day` runs
-   happen in 24 hours; the rest wait.
+   is investigated again only after `cooldown_hours`. Within a Sentry group
+   each distinct fatal stack has its own cooldown. The signature uses the
+   exception type, library names and functions in the last eight frames,
+   ignoring addresses and install paths. A truncated stack can have a
+   different signature. Group counts include other signatures. At most
+   `max_per_day` investigations run in 24 hours and the rest wait.
 3. **Investigator agent.** Runs in bubblewrap on fresh clones of `railbird` and
    `railbird-mobile` with a one-hour, read-only GCP token. Both the investigator
    and reviewer models are configurable in `nixos/alert-investigator.nix`
@@ -50,6 +56,25 @@ is needed).
 
 Settings are in `nixos/alert-investigator.nix`, rendered to
 `/etc/alert-investigator/config.toml`.
+
+## Ask about an alert
+
+In `#prod-alerts`, reply in the thread of an investigator report and select
+`@Alert Investigator` from Slack's mention menu. For example, ask
+“@Alert Investigator did the proposed fix merge into master?” For a Cloud
+Monitoring report, reply under the original incident. Mention the bot on
+each question. Ordinary conversation and other bots do not trigger replies.
+
+The bot checks the past seven days of reports once a minute. It answers new
+mentions only and combines questions received together. It saves progress
+in SQLite across restarts. Set `slack.threads.lookback_days`, `poll_seconds`
+and `max_per_day` to tune polling and the separate budget of 24 answers per
+day. Remove `slack.threads` to disable replies.
+
+The reply model gets the original report, recent discussion and current
+merge status for linked Railbird PRs. It runs without tools in an empty
+sandbox. It cannot inspect production logs, make code changes, merge PRs or
+deploy. A merged PR alone does not establish that a fix has shipped.
 
 ## Security model
 

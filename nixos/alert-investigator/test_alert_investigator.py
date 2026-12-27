@@ -141,14 +141,24 @@ class FakeSentry(ai.SentrySource):
             "url": "https://us.sentry.io",
             "org": "o",
             "query": "",
+            "event_query": "level:[error,fatal] !os.build:robot",
             "min_users": 1,
             "poll_minutes": 5,
         }
         super().__init__(config, "token")
         self.issues = issues
+        self.pages = []
+        self.requests = []
 
     def _get(self, path, **params):
         return self.issues if path == "/issues/" else {"entries": []}
+
+    def _page(self, path, **params):
+        assert path.endswith("/events/")
+        assert params["query"] == self.event_query and params["full"] == "true"
+        self.requests.append(params["cursor"])
+        page = self.pages.pop(0)
+        return page, "next" if self.pages else None
 
 
 def test_sentry_skips_the_backlog_then_queues_new_and_regressed_issues(store):
@@ -179,6 +189,112 @@ def test_sentry_skips_the_backlog_then_queues_new_and_regressed_issues(store):
     sentry.issues = [issue("1", "regressed")]
     sentry.poll(store, 0)
     assert store.claim()["key"] == "sentry:1"
+
+
+def ongoing(level="fatal"):
+    return {
+        "id": "42",
+        "shortId": "APP-42",
+        "title": "abort",
+        "level": level,
+        "userCount": 1,
+        "count": "19",
+        "substatus": "ongoing",
+        "lastSeen": "2026-12-24T00:00:00Z",
+    }
+
+
+def crash(minute, symbol="APerformanceHint_closeSession"):
+    frames = [
+        {
+            "package": f"/data/app/{minute}/libvision.so",
+            "instructionAddr": hex(512 * minute),
+        },
+        {"function": symbol, "package": "libandroid.so"},
+        {"function": "abort", "package": "libc.so"},
+    ]
+    return {
+        "dateCreated": f"2026-12-25T17:{minute:02d}:00Z",
+        "eventID": str(minute),
+        "release": {"version": "1.8.7"},
+        "entries": [
+            {
+                "type": "exception",
+                "data": {
+                    "values": [
+                        {"type": "SIGABRT", "stacktrace": {"frames": frames}},
+                    ]
+                },
+            }
+        ],
+    }
+
+
+def test_ongoing_fatal_uses_fresh_stack_and_deduplicates_across_polls_and_restarts(
+    store, monkeypatch
+):
+    monkeypatch.setattr(ai.time, "time", lambda: ai.sentry_time("2026-12-25T16:00:00Z"))
+    issue = ongoing()
+    sentry = FakeSentry([issue])
+    sentry.poll(store, 24 * HOUR)
+    assert store.claim() is None
+    issue["lastSeen"] = crash(17)["dateCreated"]
+    sentry.pages = [[crash(17)]]
+    sentry.poll(store, 24 * HOUR)
+    first = store.claim()
+    assert first["key"].startswith("sentry:42:")
+    assert json.loads(first["details"])["event"]["eventID"] == "17"
+    store.finish(first["key"], result())
+
+    restarted = FakeSentry([issue])
+    restarted.poll(store, 24 * HOUR)
+    assert not restarted.requests
+    issue["lastSeen"] = crash(26)["dateCreated"]
+    restarted.pages = [[crash(26), crash(25)], [crash(21, "OtherMethod"), crash(17)]]
+    restarted.poll(store, 24 * HOUR)
+    assert restarted.requests == [None, "next"]
+    second = store.claim()
+    assert second["key"] != first["key"]
+    assert json.loads(second["details"])["event"]["eventID"] == "21"
+    assert store.claim() is None
+
+
+def test_spike_in_an_ongoing_error_crosses_a_poll_boundary(store, monkeypatch):
+    monkeypatch.setattr(ai.time, "time", lambda: ai.sentry_time("2026-12-25T16:00:00Z"))
+    issue = ongoing("error")
+    sentry = FakeSentry([issue])
+    sentry.poll(store, 0)
+    events = [{"dateCreated": crash(n)["dateCreated"]} for n in (35, 33, 31, 30, 29)]
+    issue["lastSeen"] = events[1]["dateCreated"]
+    sentry.pages = [events[1:] + [{"dateCreated": "2026-12-25T15:01:00Z"}]]
+    sentry.poll(store, 0)
+    assert store.claim() is None
+    issue["lastSeen"] = events[0]["dateCreated"]
+    sentry.pages = [events]
+    sentry.poll(store, 0)
+    row = store.claim()
+    assert json.loads(row["details"])["trigger"] == "5+ events in 60 minutes"
+    store.finish(row["key"], result())
+    sentry.poll(store, 0)
+    assert store.claim() is None
+
+
+def test_legacy_sentry_cursors_skip_backlog_and_retry_missing_fresh_events(
+    store, monkeypatch
+):
+    monkeypatch.setattr(ai.time, "time", lambda: ai.sentry_time("2026-12-25T17:20:00Z"))
+    store.set_cursors({"sentry": "1", "sentry:42": "ongoing"})
+    issue = ongoing()
+    sentry = FakeSentry([issue])
+    sentry.poll(store, 0)
+    assert not sentry.requests
+    issue["lastSeen"] = crash(19)["dateCreated"]
+    sentry.pages = [[]]
+    sentry.poll(store, 0)
+    assert store.claim() is None
+    sentry.pages = [[crash(19)]]
+    sentry.poll(store, 0)
+    assert store.claim()["key"].startswith("sentry:42:")
 
 
 def test_sentry_event_keeps_logged_context_but_not_the_user():
@@ -226,6 +342,211 @@ def test_answer_goes_in_the_alerts_opening_message(monkeypatch):
     seen = 1797985695.9022768
     assert slack.find_thread({"url": url.format("0.abc"), "last_seen": seen}) == "2"
     assert slack.find_thread({"url": url.format("0.none"), "last_seen": seen}) is None
+
+
+class ThreadSlack(ai.Slack):
+    def __init__(self):
+        super().__init__("C1", "secret")
+        self.root = {
+            "ts": "1.000000",
+            "user": "UBOT",
+            "text": "Headline\nSentry: <https://sentry.io/issues/1/|abort>",
+        }
+        self.history = [self.root]
+        self.replies = [self.root]
+        self.posts = []
+
+    def add(self, ts, text, user="U1", **extra):
+        self.replies.append({"ts": str(ts), "user": user, "text": text, **extra})
+        self.root["latest_reply"] = str(ts)
+
+    def _call(self, method, **body):
+        if method == "auth.test":
+            return {"user_id": "UBOT"}
+        assert body["channel"] == "C1"
+        if method == "conversations.history":
+            assert "." not in body["oldest"]
+            return {"messages": self.history}
+        if method == "conversations.replies":
+            assert body["ts"] == self.root["ts"]
+            if body["cursor"]:
+                return {"messages": self.replies[2:]}
+            return {
+                "messages": self.replies[:2],
+                "response_metadata": {"next_cursor": "p2"},
+            }
+        assert method == "chat.postMessage"
+        self.posts.append(body)
+        return {"ok": True}
+
+
+class Answerer:
+    def __init__(self):
+        self.calls = []
+
+    def answer_thread(self, config, report, messages):
+        self.calls.append((report, messages))
+        return "An answer"
+
+
+THREADS = {"poll_seconds": 60, "lookback_days": 7, "max_per_day": 2}
+
+
+def test_only_new_human_mentions_in_our_alert_threads_are_answered(store, monkeypatch):
+    slack, agent = ThreadSlack(), Answerer()
+    monkeypatch.setattr(ai.time, "time", lambda: 100.0)
+    slack.add(99, "<@UBOT> historical question")
+    slack.history.append(
+        {
+            "user": "someone",
+            "ts": "2",
+            "latest_reply": "150",
+            "text": "Sentry: <https://example.com|not ours>",
+        }
+    )
+    threads = ai.SlackThreads(THREADS, slack, agent)
+    threads.poll(store, 0)
+    slack.add(101, "<@UBOT> loop", user="UBOT", bot_id="B1")
+    slack.add(102, "<@UBOT> bot", user="U2", bot_id="B2")
+    slack.add(103, "<@UBOT> edit", subtype="message_changed")
+    slack.add(104, "<@OTHER> can you take this?")
+    threads.poll(store, 0)
+    assert not agent.calls and not slack.posts
+
+    slack.add(105, "<@UBOT> What broke?")
+    slack.add(106, "<@UBOT> Is it fixed?")
+    threads.poll(store, 0)
+    assert len(agent.calls) == 1
+    report, context = agent.calls[0]
+    assert report == slack.root["text"]
+    assert [m["text"] for m in context if m["role"] == "question"] == [
+        "@investigator What broke?",
+        "@investigator Is it fixed?",
+    ]
+    assert len(slack.posts) == 1
+    assert slack.posts[0]["thread_ts"] == slack.root["ts"]
+    assert "reply_broadcast" not in slack.posts[0]
+    restarted = ai.SlackThreads(THREADS, slack, agent)
+    restarted.poll(store, 0)
+    assert len(slack.posts) == 1
+    slack.add(107, "<@UBOT> And when?", subtype="thread_broadcast")
+    slack.add(108, "An answer", user="UBOT", bot_id="B1")
+    restarted.poll(store, 0)
+    assert len(agent.calls) == 2
+    assert agent.calls[-1][1][-1]["text"] == "@investigator And when?"
+    slack.add(109, "<@UBOT> Anything else?")
+    restarted.poll(store, 0)
+    assert "limit" in slack.posts[-1]["text"]
+    assert len(agent.calls) == 2
+    assert store.runs_since(0) == 0
+
+
+@pytest.mark.parametrize("delivered", [False, True])
+def test_gcp_broadcast_retries_slack_without_repeating_the_model(
+    store, monkeypatch, delivered
+):
+    monkeypatch.setattr(ai.time, "time", lambda: 100.0)
+    slack, agent = ThreadSlack(), Answerer()
+    slack.root.update(user="UCLOUD", text="Incident")
+    slack.add(
+        95,
+        "Report\nGCP: <https://console.cloud.google.com/alerts/42|error>",
+        user="UBOT",
+        bot_id="B1",
+        thread_ts=slack.root["ts"],
+        subtype="thread_broadcast",
+    )
+    slack.history.insert(0, slack.replies[-1])
+    threads = ai.SlackThreads(THREADS, slack, agent)
+    threads.poll(store, 0)
+    slack.add(103, "<@UBOT> Why?")
+
+    def timeout(root, text):
+        if delivered:
+            slack.add(104, text, user="UBOT", bot_id="B1")
+        raise ai.requests.Timeout()
+
+    monkeypatch.setattr(threads, "send", timeout)
+    threads.poll(store, 0)
+    restarted = ai.SlackThreads(THREADS, slack, agent)
+    restarted.poll(store, 0)
+    assert len(agent.calls) == 1
+    assert len(slack.posts) == int(not delivered)
+    if slack.posts:
+        assert slack.posts[0]["thread_ts"] == slack.root["ts"]
+        assert slack.posts[0]["text"] == "An answer"
+
+
+def test_thread_sandbox_only_receives_the_conversation_and_fetched_pr_state(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("AGENT_PATH", "/bin")
+    cfg = {"agent": {}, "gcp_project": "proj", "repo_hints": {}}
+    gitea = ai.Gitea(
+        {
+            "url": "https://dev.example",
+            "owner": "org",
+            "bot": "bot",
+            "bot_email": "b@test",
+            "repos": ["mobile"],
+        },
+        "git-secret",
+        tmp_path,
+    )
+    calls = []
+
+    def api(method, path):
+        calls.append((method, path))
+        return type(
+            "Response",
+            (),
+            {
+                "raise_for_status": lambda self: None,
+                "json": lambda self: {
+                    "state": "closed",
+                    "merged": True,
+                    "base": {"ref": "master"},
+                },
+            },
+        )()
+
+    monkeypatch.setattr(gitea, "api", api)
+    inv = ai.Investigator(cfg, tmp_path, gitea, "model-token", object())
+
+    def run(command, **kwargs):
+        assert command[command.index("--tools") + 1] == ""
+        assert (
+            "--disable-slash-commands" in command and "--strict-mcp-config" in command
+        )
+        assert "bypassPermissions" not in command
+        assert "CLOUDSDK_AUTH_ACCESS_TOKEN" not in command
+        assert "git-secret" not in str(command)
+        assert '"merged": true' in kwargs["input"]
+        return type(
+            "Done",
+            (),
+            {
+                "stdout": json.dumps(
+                    {"structured_output": {"answer": "Merged <!channel>"}}
+                ),
+                "returncode": 0,
+            },
+        )()
+
+    monkeypatch.setattr(ai.subprocess, "run", run)
+    text = inv.answer_thread(
+        {"model": "claude-opus-5-6"},
+        "Alert <https://dev.example/org/mobile/pulls/42> <https://dev.example/org/secret/pulls/43>",
+        [
+            {
+                "role": "question",
+                "text": "Is <https://dev.example/org/mobile/pulls/44> merged?",
+            }
+        ],
+    )
+    assert calls == [("GET", "/repos/org/mobile/pulls/42")]
+    assert "Merged &lt;!channel&gt;" in text
+    assert not list(tmp_path.iterdir())
 
 
 def test_gitea_api_sends_empty_json_body_for_empty_post(monkeypatch, tmp_path):
