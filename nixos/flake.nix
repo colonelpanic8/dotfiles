@@ -250,7 +250,7 @@
     # revisions from the release lock. Plugins follow this input so they build
     # against the exact same Hyprland ABI.
     hyprland = {
-      url = "git+https://github.com/hyprwm/Hyprland?submodules=1&rev=0aa6745f705f2c4b0a5004eb019ef76e5bbdb426";
+      url = "git+https://github.com/hyprwm/Hyprland?submodules=1&rev=11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947";
       inputs = {
         aquamarine.follows = "aquamarine";
         hyprutils.follows = "hyprutils";
@@ -258,7 +258,7 @@
     };
 
     aquamarine = {
-      url = "github:hyprwm/aquamarine/52ea11f06dd492f34b3cc0b39a9c805beecafcff";
+      url = "github:hyprwm/aquamarine/9887f39574f2afeae3aeb6687db6cd0c030ccf94";
       inputs = {
         hyprutils.follows = "hyprutils";
         nixpkgs.follows = "nixpkgs";
@@ -269,12 +269,12 @@
     hyprgraphics.follows = "hyprland/hyprgraphics";
     hyprlang.follows = "hyprland/hyprlang";
     hyprutils = {
-      url = "github:hyprwm/hyprutils/0d13d5a624eb093b600d1b2cbe448fb613c86424";
+      url = "github:hyprwm/hyprutils/7e1f69209cd910615d0573a93fa970408f643539";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
     hyprlock = {
-      url = "github:hyprwm/hyprlock/0332e40b8e56404f11cd79f859f208a4b9de8714";
+      url = "github:hyprwm/hyprlock/67fcb792c0ba89ded31d3b0685e4a5723cb7046f";
       inputs = {
         hyprgraphics.follows = "hyprgraphics";
         hyprlang.follows = "hyprlang";
@@ -285,7 +285,7 @@
       };
     };
     xdg-desktop-portal-hyprland = {
-      url = "github:hyprwm/xdg-desktop-portal-hyprland/0121b2e3f85c7ebf6280173f1054f7e5606262d1";
+      url = "github:hyprwm/xdg-desktop-portal-hyprland/85450448ea40a54ec4f10bd607e68019d8f5cc41";
       inputs = {
         aquamarine.follows = "aquamarine";
         hyprgraphics.follows = "hyprgraphics";
@@ -322,8 +322,7 @@
     };
 
     hyprtasking = {
-      # Pending upstream PR #140: Hyprland 0.57 support.
-      url = "github:colonelpanic8/hyprtasking/a3bd530ddad57c1bdd5c25fe465013d14d18553d";
+      url = "github:raybbian/hyprtasking/ad97f082d661f521f783749c50caad9e2509f9d8";
       inputs = {
         hyprland.follows = "hyprland";
         nixpkgs.follows = "nixpkgs";
@@ -338,7 +337,8 @@
     };
 
     hypr-dynamic-cursors = {
-      url = "github:VirtCode/hypr-dynamic-cursors/2a8d0b735328d874a78ca93b2f201649f712a74a";
+      # Upstream pin for Hyprland v0.57.0–v0.57.2 (main tracks post-0.57.2 refactors).
+      url = "github:VirtCode/hypr-dynamic-cursors/244cf683175f43c4144c8131972b810deaa7b977";
       inputs = {
         hyprland.follows = "hyprland";
         nixpkgs.follows = "nixpkgs";

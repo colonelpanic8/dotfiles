@@ -261,7 +261,7 @@
       platforms = lib.platforms.linux;
     };
   };
-  hyprDynamicCursors = pkgs.gcc14Stdenv.mkDerivation {
+  hyprDynamicCursors = hyprlandStdenv.mkDerivation {
     pname = "hypr-dynamic-cursors";
     version = "0-unstable-${inputs.hypr-dynamic-cursors.shortRev or "dirty"}";
     src = inputs.hypr-dynamic-cursors;
