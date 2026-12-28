@@ -70,7 +70,8 @@
   };
   services.mullvad-vpn.enable = lib.mkForce false;
   myModules.nixified-ai.enable = false;
-  boot.kernelPackages = pkgs.linuxPackages_latest.extend (_: prev: {
+  # Pin 7.3 until nvidia-open 615.x supports Linux 7.4 (VM_SPECIAL / is_vm_hugetlb_page).
+  boot.kernelPackages = pkgs.linuxPackages_7_3.extend (_: prev: {
     xpad-noone = prev.xpad-noone.overrideAttrs (old: {
       # Kbuild installs the per-module certificate required by modules.cer.
       installPhase = ''
