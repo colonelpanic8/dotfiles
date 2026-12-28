@@ -28,8 +28,12 @@
         upstream.comfyuiPackages
         // {
           # nixpkgs' pythonMetadataCheckPhase rejects the hardcoded 0.1.0 version
-          # in comfyui-frontend-package's pyproject.toml vs its npin version.
+          # in comfyui-frontend-package's pyproject.toml and the non-wheel comfyui
+          # application package that ships no .dist-info metadata.
           comfyui-frontend-package = upstream.comfyuiPackages.comfyui-frontend-package.overridePythonAttrs (_: {
+            dontCheckPythonMetadata = true;
+          });
+          comfyui-unwrapped = upstream.comfyuiPackages.comfyui-unwrapped.overridePythonAttrs (_: {
             dontCheckPythonMetadata = true;
           });
         };
