@@ -177,6 +177,22 @@ in {
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
     recommendedGzipSettings = true;
+    # Crawlers never cache the viewer's models or the replay files, and between them
+    # saturate this host's uplink. Those that fetched hundreds of GB a day get nothing.
+    appendHttpConfig = ''
+      map $http_user_agent $rocket_sense_crawler {
+        default "";
+        "~*(Reflectionbot|ExaSearchBot)" banned;
+        "~*(bot|crawler|spider|spider-render|meta-externalagent|meta-webindexer)/" crawler;
+      }
+      map "$rocket_sense_crawler:$uri" $rocket_sense_refused {
+        default 0;
+        "~:/robots\.txt$" 0;
+        "~^banned:" 1;
+        "~^crawler:/vendor/" 1;
+        "~^crawler:/api/v1/replays/[^/]+/file$" 1;
+      }
+    '';
     streamConfig = ''
       map $ssl_preread_server_name $https_backend {
         rocket-sense.duckdns.org 127.0.0.1:${toString tlsPort};
@@ -221,7 +237,14 @@ in {
         extraConfig = ''
           set_real_ip_from 127.0.0.1;
           real_ip_header proxy_protocol;
+          if ($rocket_sense_refused) {
+            return 403;
+          }
         '';
+        locations."= /robots.txt" = {
+          alias = ./rocket-sense-robots.txt;
+          extraConfig = "default_type text/plain;";
+        };
         locations."/" = {
           proxyPass = "http://127.0.0.1:${toString backendPort}";
           proxyWebsockets = true;

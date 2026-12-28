@@ -1,0 +1,7 @@
+User-agent: Reflectionbot
+User-agent: ExaSearchBot
+Disallow: /
+
+User-agent: *
+Disallow: /vendor/
+Disallow: /api/v1/replays/*/file
