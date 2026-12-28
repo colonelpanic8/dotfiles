@@ -145,7 +145,7 @@
     '';
   };
   # Passkey login and PRF vault unlock (dani-garcia/vaultwarden#7784, based on 1.37.5).
-  vaultwardenPasskeys = pkgs.vaultwarden.overrideAttrs (finalAttrs: _: {
+  vaultwardenPasskeys = pkgs.vaultwarden.overrideAttrs (finalAttrs: prevAttrs: {
     version = "1.37.5-pr7784";
     src = pkgs.fetchFromGitHub {
       owner = "akh1lb";
@@ -153,6 +153,8 @@
       rev = "6e7d1984b1e6f1aafcf9e30df48f65680ace1ee0";
       hash = "sha256-Zg6XvnAt3HaB27aNIhk7coRtL1kNe9LoEYszMIHU338=";
     };
+    # nixpkgs' newer vaultwarden dropped openssl for aws-lc, while 1.37.5 still links openssl-sys.
+    buildInputs = (prevAttrs.buildInputs or []) ++ [pkgs.openssl];
     cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
       inherit (finalAttrs) pname version src;
       hash = "sha256-3dvbcQuBtu5DRstCE7Sux9KJYbQgwG32yu7PbyKfqo4=";
