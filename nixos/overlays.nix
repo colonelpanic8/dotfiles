@@ -150,6 +150,9 @@
           agent-device = final.callPackage ./packages/agent-device {};
           simlock = final.callPackage ./packages/simlock {};
           menu-roborock = final.callPackage ./packages/menu-roborock {};
+          # nixpkgs-unstable's ytmdesktop 2.0.12 fails in electron-forge packaging
+          # (no out/ directory produced after extracting electron.zip).
+          ytmdesktop = inputs.nixpkgs-stable.legacyPackages.${prev.stdenv.hostPlatform.system}.ytmdesktop;
         })
         (import ../nix-shared/antigravity/overlay.nix)
       ]

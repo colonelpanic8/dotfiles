@@ -6,17 +6,17 @@
   dotfilesRoot = config.dotfiles-worktree;
   cargoSweepRustTargets = pkgs.writeShellApplication {
     name = "cargo-sweep-rust-targets";
-    runtimeInputs = [pkgs.cargo-sweep pkgs.findutils];
+    runtimeInputs = [pkgs.cargo-clean-all pkgs.findutils];
     text = ''
       build_root="$HOME/.cargo/build"
-      for root in "$HOME/projects" "$HOME/org" "${dotfilesRoot}" "$build_root"; do
+      for root in "$HOME/projects" "$HOME/org" "${dotfilesRoot}"; do
         if [[ -d "$root" ]]; then
-          cargo-sweep sweep -r --hidden --time 2 "$root"
+          cargo-clean-all --yes --keep-days 2 "$root"
         fi
       done
       # Drop centralized build dirs (build_root/<xx>/<hash>) whose workspace is
-      # gone or idle: cargo-sweep only removes artifacts inside them, so remove
-      # any hash dir with nothing touched in the last 2 days, then empty shells.
+      # gone or idle: remove any hash dir with nothing touched in the last 2
+      # days, then empty shells.
       if [[ -d "$build_root" ]]; then
         for dir in "$build_root"/*/*/; do
           [[ -d "$dir" ]] || continue

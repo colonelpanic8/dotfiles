@@ -207,7 +207,7 @@
 
         # Rust
         rustup
-        cargo-sweep
+        cargo-clean-all
 
         # Clojure
         boot

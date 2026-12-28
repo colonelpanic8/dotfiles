@@ -349,6 +349,41 @@ from transformers import (/' \
     };
   });
 
+  # llama-cpp 1.2.0's Vulkan backend builds an embedded shaderc via FetchContent
+  # unless GGML_VULKAN_SHADERC_SOURCE_DIR points at a populated local checkout.
+  llama-cpp = prev.llama-cpp.overrideAttrs (old:
+    let
+      hasVulkan = builtins.elem (final.lib.cmakeBool "GGML_VULKAN" true) (old.cmakeFlags or []);
+      shadercTarball = final.fetchurl {
+        url = "https://codeload.github.com/google/shaderc/tar.gz/b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc";
+        sha256 = "b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f";
+      };
+      glslangTarball = final.fetchurl {
+        url = "https://codeload.github.com/KhronosGroup/glslang/tar.gz/e1b562a8bed273a02f30b59b66a5d499793cede5";
+        sha256 = "907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312";
+      };
+      spirvToolsTarball = final.fetchurl {
+        url = "https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/ef96ed763b43b59b33b31b362f09a02b729fa1c9";
+        sha256 = "82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00";
+      };
+      spirvHeadersTarball = final.fetchurl {
+        url = "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/04fd3caa1e8267e4d95c806cad901181728e1006";
+        sha256 = "392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0";
+      };
+      shadercSrc = final.runCommand "ggml-vulkan-shaderc-src" {} ''
+        mkdir -p "$out/third_party/glslang" "$out/third_party/spirv-tools" "$out/third_party/spirv-headers"
+        tar -xzf ${shadercTarball} --strip-components=1 -C "$out"
+        tar -xzf ${glslangTarball} --strip-components=1 -C "$out/third_party/glslang"
+        tar -xzf ${spirvToolsTarball} --strip-components=1 -C "$out/third_party/spirv-tools"
+        tar -xzf ${spirvHeadersTarball} --strip-components=1 -C "$out/third_party/spirv-headers"
+      '';
+    in
+    {
+      cmakeFlags = (old.cmakeFlags or []) ++ final.lib.optionals hasVulkan [
+        (final.lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSrc}")
+      ];
+    });
+
   pykefcontrol = final.python3Packages.pykefcontrol;
 
   python-with-my-packages = let
@@ -401,6 +436,16 @@ from transformers import (/' \
         aiokef = python-prev.aiokef.overridePythonAttrs (_: {
           # Its only test needs an implicit event loop, which Python 3.14 removed.
           doCheck = false;
+        });
+        # On this nixpkgs pin, fastmcp's OAuth proxy storage test fails
+        # deterministically, blocking mcp-nixos.
+        fastmcp = python-prev.fastmcp.overridePythonAttrs (previous: {
+          disabledTestPaths = (previous.disabledTestPaths or []) ++ [
+            "tests/server/providers/proxy/test_stateful_proxy_client.py"
+          ];
+          disabledTests = (previous.disabledTests or []) ++ [
+            "test_storage_data_structure"
+          ];
         });
         home-assistant-chip-wheels = python-prev.home-assistant-chip-wheels.overrideAttrs
         (oldAttrs: rec {

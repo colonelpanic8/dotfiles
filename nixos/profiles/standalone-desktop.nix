@@ -98,6 +98,7 @@ in {
             (_: python: {
               fastmcp = python.fastmcp.overridePythonAttrs (previous: {
                 disabledTestPaths = (previous.disabledTestPaths or []) ++ ["tests/server/providers/proxy/test_stateful_proxy_client.py"];
+                disabledTests = (previous.disabledTests or []) ++ ["test_storage_data_structure"];
               });
             })
           ];
