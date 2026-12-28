@@ -153,6 +153,20 @@
           # nixpkgs-unstable's ytmdesktop 2.0.12 fails in electron-forge packaging
           # (no out/ directory produced after extracting electron.zip).
           ytmdesktop = inputs.nixpkgs-stable.legacyPackages.${prev.stdenv.hostPlatform.system}.ytmdesktop;
+          # Linux 7.4 removed snd_card_free_on_error; xone's headset driver
+          # allocates its card via snd_devm_card_new.
+          linuxPackages_latest = prev.linuxPackages_latest.extend (_: kprev: {
+            xone = kprev.xone.overrideAttrs (old: {
+              postPatch =
+                (old.postPatch or "")
+                + final.lib.optionalString (final.lib.versionAtLeast kprev.kernel.version "7.4") ''
+                  substituteInPlace driver/headset.c \
+                    --replace-fail \
+                      'err = snd_card_free_on_error(&client->dev, gip_headset_init_pcm(headset));' \
+                      'err = gip_headset_init_pcm(headset);'
+                '';
+            });
+          });
         })
         (import ../nix-shared/antigravity/overlay.nix)
       ]
