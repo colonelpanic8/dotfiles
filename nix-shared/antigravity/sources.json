@@ -2,16 +2,16 @@
   "antigravity-cli": {
     "sources": {
       "aarch64-darwin": {
-        "hash": "sha512-1P5qYwgeDMtKSuT80IdWpUAYTw6p+A2ugEO8I/LwdjBdCglRWRfoRXCxZZmviynIHrOenTO/SyVzEFCYKSM/bA==",
-        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-5210176798720000/darwin-arm/cli_mac_arm64.tar.gz"
+        "hash": "sha512-ubOI0i3/z8XKJ5dwtGz7bwhYjQyT1SXPD1SfCHKHWCGG2xcM79Grl/d4sob7XmsePSOKAjcF1e1PpAvqXzc9vw==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6454823827144704/darwin-arm/cli_mac_arm64.tar.gz"
       },
       "aarch64-linux": {
-        "hash": "sha512-znOzN8GvjgwmN9L9Lym5Fx8OmfxgI4YEnXMpRA9P58lpMHGcVk4mUMUnrhOHaTBTfOlu9HVKTmvAfNKZkLLdyQ==",
-        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-5210176798720000/linux-arm/cli_linux_arm64.tar.gz"
+        "hash": "sha512-108E3vZ7upNk1MlejkbpUwzPTAHAohMA4ln89+bvJTkjVTflC9yRGdYcqep1xrDSxEo2X12fqXLkj0CyZDFUyw==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6454823827144704/linux-arm/cli_linux_arm64.tar.gz"
       },
       "x86_64-linux": {
-        "hash": "sha512-eIWhABQBDaDH8BXjuKoPnXhEphPshxrKUsyg9WYJXX4vZeqxISyVEJV82N/dn69tWGwAUF/NGO1x5eANxJhleQ==",
-        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-5210176798720000/linux-x64/cli_linux_x64.tar.gz"
+        "hash": "sha512-LL1BbtlRjPbhH7qnIih7fW4aP43q+SQdyGgSYmI3mWPATnKO0g1UzCPacMa5jxoUwopb7qOOYMnm4xMHxeF+QQ==",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6454823827144704/linux-x64/cli_linux_x64.tar.gz"
       }
     },
     "version": "1.6.5"
