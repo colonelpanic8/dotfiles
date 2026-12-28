@@ -22,8 +22,17 @@
   patchedNixifiedAiComfyuiOverlay = final: prev: let
     upstream = inputs.nixified-ai.overlays.comfyui final prev;
   in
-    (builtins.removeAttrs upstream ["python3Packages"])
+    (builtins.removeAttrs upstream ["python3Packages" "comfyuiPackages"])
     // {
+      comfyuiPackages =
+        upstream.comfyuiPackages
+        // {
+          # nixpkgs' pythonMetadataCheckPhase rejects the hardcoded 0.1.0 version
+          # in comfyui-frontend-package's pyproject.toml vs its npin version.
+          comfyui-frontend-package = upstream.comfyuiPackages.comfyui-frontend-package.overridePythonAttrs (_: {
+            dontCheckPythonMetadata = true;
+          });
+        };
       python3Packages = prev.python3Packages.overrideScope (
         python-final: python-prev: let
           extraPackages = final.lib.packagesFromDirectoryRecursive {
