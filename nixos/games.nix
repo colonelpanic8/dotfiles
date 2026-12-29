@@ -21,35 +21,78 @@
   heroicWithEpicAccountSwitching = pkgs.heroic.override {
     heroic-unwrapped = heroicUnwrappedWithEpicAccountSwitching;
   };
-  repairXwaylandSocket = pkgs.writeShellApplication {
-    name = "repair-xwayland-socket";
-    text = ''
-      if [ -z "''${DISPLAY:-}" ]; then
-        exit 0
-      fi
+  repairXwaylandSocket = pkgs.writers.writePython3Bin "repair-xwayland-socket" {} ''
+    import os
+    import socket
+    import stat
 
-      display_part="''${DISPLAY#*:}"
-      display_number="''${display_part%%.*}"
-      case "$display_number" in
-        ""|*[!0-9]*) exit 0 ;;
-      esac
 
-      socket="/tmp/.X11-unix/X$display_number"
-      fallback_socket="''${socket}_"
+    def can_connect(path: str) -> bool:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(1.0)
+        try:
+            sock.connect(path)
+            return True
+        except OSError:
+            return False
+        finally:
+            sock.close()
 
-      if [ -S "$socket" ]; then
-        exit 0
-      fi
 
-      if [ -L "$socket" ] && [ ! -e "$socket" ]; then
-        rm -f "$socket" 2>/dev/null || true
-      fi
+    def main() -> None:
+        display = os.environ.get("DISPLAY", "")
+        if ":" not in display:
+            return
 
-      if [ ! -e "$socket" ] && [ -S "$fallback_socket" ]; then
-        ln -s "X''${display_number}_" "$socket" 2>/dev/null || true
-      fi
-    '';
-  };
+        host, rest = display.split(":", 1)
+        if host not in ("", "unix", "local"):
+            return
+
+        display_number = rest.split(".", 1)[0]
+        if not display_number or not display_number.isdigit():
+            return
+
+        socket_path = f"/tmp/.X11-unix/X{display_number}"
+        fallback_name = f"X{display_number}_"
+        fallback_path = f"/tmp/.X11-unix/{fallback_name}"
+
+        if can_connect(socket_path):
+            return
+
+        if not can_connect(fallback_path):
+            if os.path.islink(socket_path) and not os.path.exists(socket_path):
+                try:
+                    os.unlink(socket_path)
+                except OSError:
+                    pass
+            return
+
+        try:
+            st = os.lstat(socket_path)
+        except FileNotFoundError:
+            st = None
+        except OSError:
+            return
+
+        if st is not None and not (
+            stat.S_ISLNK(st.st_mode) or stat.S_ISSOCK(st.st_mode)
+        ):
+            return
+
+        tmp_link = f"/tmp/.X11-unix/.X{display_number}.repair.{os.getpid()}"
+        try:
+            os.symlink(fallback_name, tmp_link)
+            os.replace(tmp_link, socket_path)
+        except OSError:
+            try:
+                os.unlink(tmp_link)
+            except OSError:
+                pass
+
+
+    if __name__ == "__main__":
+        main()
+  '';
   steamWithXwaylandSocketRepair = pkgs.symlinkJoin {
     name = "steam-with-xwayland-socket-repair";
     paths = [pkgs.steam];
