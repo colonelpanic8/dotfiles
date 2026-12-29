@@ -3,6 +3,10 @@
 ## Scope
 - Use this guide for requests involving railbird backend/main repo and railbird mobile app work.
 
+## Name
+- Always write the brand in lowercase, "railbird", in anything people see:
+  titles, videos, marketing copy, even at the start of a line.
+
 ## Related packages/projects (trigger list)
 - If any of these names are mentioned, open this guide for context.
 - `railbird`: primary backend/main railbird repository.
