@@ -115,12 +115,19 @@ in {
         mv -f "$temp" "$path"
       }
 
+      ${lib.optionalString (options.services ? t3code && config.services.t3code.enable) ''
+        # T3 Code links this path to ~/.gemini itself, but never over a real file.
+        # Compare before registering below, while both still hold the last switch's entry.
+        profile_mcp=${lib.escapeShellArg "${antigravityProfile}/config/mcp_config.json"}
+        if [ -f "$profile_mcp" ] && [ ! -L "$profile_mcp" ] \
+          && ${lib.getExe' pkgs.diffutils "cmp"} -s "$profile_mcp" "$HOME/.gemini/config/mcp_config.json"; then
+          run rm -f "$profile_mcp"
+        fi
+      ''}
+
       register_workspace_mcp "$HOME/.claude.json" ${lib.escapeShellArg (builtins.toJSON (server // {type = "stdio";}))}
       register_workspace_mcp "$HOME/.gemini/settings.json" ${lib.escapeShellArg (builtins.toJSON server)}
       register_workspace_mcp "$HOME/.gemini/config/mcp_config.json" ${lib.escapeShellArg (builtins.toJSON server)}
-      ${lib.optionalString (options.services ? t3code && config.services.t3code.enable) ''
-        register_workspace_mcp ${lib.escapeShellArg "${antigravityProfile}/config/mcp_config.json"} ${lib.escapeShellArg (builtins.toJSON server)}
-      ''}
     '';
 
     systemd.user.services.google-workspace-mcp = lib.mkIf cfg.hostServer {
