@@ -564,7 +564,22 @@
         }
       ]
     },
-    "c523bff3-172c-4ab6-89fd-1e73e18c8992": {}
+    "c523bff3-172c-4ab6-89fd-1e73e18c8992": {},
+    "9f67fd84-0711-4cc7-90e1-77a5e193f043": {
+      "mcpServers": {
+        "dominion_lab": {
+          "enabled": true,
+          "transport": {
+            "type": "stdio",
+            "command": "/home/imalison/.local/bin/dominion-lab",
+            "args": [
+              "mcp"
+            ],
+            "env": []
+          }
+        }
+      }
+    }
   },
   "projectSettingsFolded": true,
   "providerDisplayNamesMigrated": true,
