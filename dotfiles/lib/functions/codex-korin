@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+
+function codex-korin {
+    CODEX_HOME="${CODEX_KORIN_HOME:-$HOME/.codex-korin}" codex "$@"
+}
+
+codex-korin "$@"

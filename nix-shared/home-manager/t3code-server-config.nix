@@ -26,10 +26,37 @@ in {
         config.binaryPath = "${pkgs.antigravity-cli}/bin/agy";
         usageAccess = "allowed";
       };
+      providerInstances.codex_korin = lib.mkIf (config.home.username == "imalison") {
+        driver = "codex";
+        displayName = "Korin";
+        enabled = true;
+        config.homePath = "~/.codex-korin";
+        usageAccess = "allowed";
+      };
     };
     keybindings = builtins.fromJSON (builtins.readFile ../t3code-keybindings.json);
     fleetManifest = import ../t3code-fleet.nix;
   };
+
+  # Ensure Ivan's secondary Korin Codex profile directory exists with shared
+  # config/skills/agent symlinks while keeping auth and session state isolated.
+  home.activation.prepareCodexKorinHome = lib.mkIf (config.home.username == "imalison") (
+    lib.hm.dag.entryAfter ["writeBoundary"] ''
+      codex_home=${lib.escapeShellArg "${config.home.homeDirectory}/.codex"}
+      korin_home=${lib.escapeShellArg "${config.home.homeDirectory}/.codex-korin"}
+
+      mkdir -p "$korin_home"
+      chmod 700 "$korin_home"
+
+      for entry in agents AGENTS.md config.toml skills; do
+        target="$codex_home/$entry"
+        link="$korin_home/$entry"
+        if [ -L "$link" ] || [ ! -e "$link" ]; then
+          ln -sfn "$target" "$link"
+        fi
+      done
+    ''
+  );
 
   # T3 Code isolates Antigravity under its own GEMINI_HOME profile; mirror the
   # user's ~/.gemini skill directories there (replacing any empty directories
