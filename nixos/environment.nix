@@ -132,6 +132,25 @@ in
           # inserts a literal "[200~...~" (plus "sudo" via the ESC ESC binding).
           bindkey -M emacs '\e\e[200~' bracketed-paste
           bindkey -M viins '\e\e[200~' bracketed-paste
+
+          # Ctrl+V followed by a paste would quote the ESC of the paste start
+          # marker and insert a literal "^[[200~...~".
+          quoted-insert-or-paste() {
+            local key seq
+            zle .quoted-insert
+            [[ $LBUFFER[-1] == $'\e' ]] || return 0
+            while (( $#seq < 5 )) && read -t 0.05 -k 1 key; do
+              seq+=$key
+              [[ '[200~' == "$seq"* ]] || break
+            done
+            if [[ $seq == '[200~' ]]; then
+              LBUFFER=''${LBUFFER%$'\e'}
+              zle bracketed-paste
+            elif [[ -n $seq ]]; then
+              zle -U -- "$seq"
+            fi
+          }
+          zle -N quoted-insert quoted-insert-or-paste
         '';
         promptInit = lib.mkBefore (optionalString environmentConfig.enableHostPythonCompletions ''
           eval "$(register-python-argcomplete prb)"
