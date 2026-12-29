@@ -1,5 +1,6 @@
 bar_theme = "dark"
 mic = true
+system_audio = true
 typewriter = false
 monitors = "all"
 reasoning_effort = "none"
