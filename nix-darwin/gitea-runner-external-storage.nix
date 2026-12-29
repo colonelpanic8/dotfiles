@@ -110,8 +110,16 @@
     exit 75
   '';
 in {
-  services.gitea-actions-runner.instances.nix.settings.host.workdir_parent =
-    lib.mkForce runnerWorkDirectory;
+  # Xcode's compilation cache keys on absolute paths, so a random directory per
+  # job never hits it. Upstream only implements stable_workdir on Linux.
+  services.gitea-actions-runner.package = pkgs.gitea-actions-runner.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [./gitea-runner-stable-workdir-darwin.patch];
+  });
+
+  services.gitea-actions-runner.instances.nix.settings.host = {
+    workdir_parent = lib.mkForce runnerWorkDirectory;
+    stable_workdir = true;
+  };
 
   launchd.daemons.gitea-runner-storage = {
     serviceConfig = {

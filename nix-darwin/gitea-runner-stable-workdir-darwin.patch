@@ -1,0 +1,131 @@
+diff --git a/act/container/host_workspace_darwin.go b/act/container/host_workspace_darwin.go
+new file mode 100644
+index 0000000..08a6873
+--- /dev/null
++++ b/act/container/host_workspace_darwin.go
+@@ -0,0 +1,57 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package container
++
++import (
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++	"regexp"
++	"strings"
++
++	"golang.org/x/sys/unix"
++)
++
++var safePathName = regexp.MustCompile(`^[\w.-]*[\w-][\w.-]*$`) // not only dots
++
++// UseWorkspace runs the job at root/<owner>/<repo>/<repo>. macOS has no mount
++// namespaces, so only one job at a time can have a repository's path; another
++// gets an error and keeps its random directory. Leftovers move into the job's
++// own scratch directory, whose removal is bounded and retried when idle.
++func (e *HostEnvironment) UseWorkspace(root, repository string) error {
++	owner, repo, ok := strings.Cut(repository, "/")
++	if !ok || !safePathName.MatchString(owner) || !safePathName.MatchString(repo) {
++		return fmt.Errorf("repository %q is unsafe in a path", repository)
++	}
++	target := filepath.Join(root, owner, repo)
++	workspace := filepath.Join(target, repo)
++	if err := os.MkdirAll(target, 0o777); err != nil {
++		return err
++	}
++	lock, err := os.OpenFile(target+".lock", os.O_CREATE|os.O_RDONLY, 0o666)
++	if err != nil {
++		return err
++	}
++	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
++		return errors.Join(fmt.Errorf("%s is in use: %w", workspace, err), lock.Close())
++	}
++	if err := os.Rename(workspace, filepath.Join(e.Root, "leftover")); err != nil && !errors.Is(err, os.ErrNotExist) {
++		return errors.Join(err, lock.Close())
++	}
++	if err := os.Mkdir(workspace, 0o777); err != nil {
++		return errors.Join(err, lock.Close())
++	}
++	e.Path = workspace
++	e.undo = func() {
++		_ = os.Rename(workspace, filepath.Join(e.Root, "work"))
++		lock.Close()
++	}
++	return nil
++}
++
++func (*jobThread) start(call func()) func() {
++	call()
++	return func() {}
++}
+diff --git a/act/container/host_workspace_darwin_test.go b/act/container/host_workspace_darwin_test.go
+new file mode 100644
+index 0000000..025e1d4
+--- /dev/null
++++ b/act/container/host_workspace_darwin_test.go
+@@ -0,0 +1,49 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package container
++
++import (
++	"os"
++	"path/filepath"
++	"testing"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestUseWorkspaceGivesOneJobAtATimeAnEmptyStablePath(t *testing.T) {
++	dir := t.TempDir()
++	root := filepath.Join(dir, "workspaces")
++	workspace := filepath.Join(root, "owner", "repo", "repo")
++	newEnv := func(name string) *HostEnvironment {
++		env := &HostEnvironment{Root: filepath.Join(dir, name), Path: filepath.Join(dir, name, "hostexecutor"), TrackingID: name}
++		require.NoError(t, os.MkdirAll(env.Path, 0o755))
++		return env
++	}
++	require.ErrorContains(t, newEnv("unsafe").UseWorkspace(root, "owner/.."), "unsafe")
++
++	// A crashed runner leaves its files behind.
++	require.NoError(t, os.MkdirAll(workspace, 0o755))
++	require.NoError(t, os.WriteFile(filepath.Join(workspace, "stale"), nil, 0o644))
++
++	first := newEnv("first")
++	require.NoError(t, first.UseWorkspace(root, "owner/repo"))
++	assert.Equal(t, workspace, first.Path)
++	assert.NoFileExists(t, filepath.Join(workspace, "stale"))
++	require.NoError(t, os.WriteFile(filepath.Join(workspace, "file"), nil, 0o644))
++
++	second := newEnv("second")
++	random := second.Path
++	require.ErrorContains(t, second.UseWorkspace(root, "owner/repo"), "in use")
++	assert.Equal(t, random, second.Path)
++	assert.FileExists(t, filepath.Join(workspace, "file"))
++
++	require.NoError(t, first.Remove()(t.Context()))
++	assert.NoDirExists(t, workspace)
++	assert.NoDirExists(t, first.Root)
++
++	require.NoError(t, second.UseWorkspace(root, "owner/repo"))
++	assert.NoFileExists(t, filepath.Join(workspace, "file"))
++	require.NoError(t, second.Remove()(t.Context()))
++}
+diff --git a/act/container/host_workspace_other.go b/act/container/host_workspace_other.go
+index f922cee..c9eedb8 100644
+--- a/act/container/host_workspace_other.go
++++ b/act/container/host_workspace_other.go
+@@ -1,7 +1,7 @@
+ // Copyright 2026 The Gitea Authors. All rights reserved.
+ // SPDX-License-Identifier: MIT
+ 
+-//go:build !linux
++//go:build !linux && !darwin
+ 
+ package container
+ 
