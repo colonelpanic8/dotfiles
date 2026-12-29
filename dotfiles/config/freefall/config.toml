@@ -5,4 +5,3 @@ monitors = "all"
 reasoning_effort = "none"
 
 wake_word = true
-close_to_tray = true
