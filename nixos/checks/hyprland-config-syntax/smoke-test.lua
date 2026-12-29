@@ -125,6 +125,9 @@ hl = {
   get_windows = function()
     return {}
   end,
+  get_workspaces = function()
+    return { workspace }
+  end,
   get_workspace_windows = function()
     return {}
   end,

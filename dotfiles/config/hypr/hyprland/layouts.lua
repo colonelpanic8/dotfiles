@@ -5,6 +5,9 @@ function M.setup(ctx)
   local configure_quadrants_master
   local focus_workspace
   local move_window_to_workspace
+  local is_tabbed_workspace
+  local focus_tab
+  local move_tab
 
   local function is_nstack_layout(layout)
     return layout == columns_layout or layout == grid_layout
@@ -36,6 +39,7 @@ function M.setup(ctx)
 
     sort_windows_by_visual_position(windows)
 
+    local focused = hl.get_active_window()
     quadrants_arranging = true
     dispatch(hl.dsp.focus({ window = window_selector(windows[1]) }))
     dispatch(hl.dsp.layout("orientationleft"))
@@ -51,11 +55,17 @@ function M.setup(ctx)
 
     quadrants_arranging = false
     focus_workspace(workspace.id)
+    if focused and same_workspace(focused.workspace, workspace) then
+      dispatch(hl.dsp.focus({ window = window_selector(focused) }))
+    end
   end
 
   local function update_nstack_count()
     if current_layout == quadrants_layout then
-      configure_quadrants_master()
+      -- Arranging focuses each window, which would switch tabs.
+      if not is_tabbed_workspace(active_workspace()) then
+        configure_quadrants_master()
+      end
       return
     end
 
@@ -86,11 +96,15 @@ function M.setup(ctx)
   end
 
   local function schedule_nstack_count_update()
-    if stack_update_timer then
-      stack_update_timer:set_enabled(false)
+    -- Hyprland keeps a disabled oneshot timer until reload, so never replace one.
+    if stack_update_pending then
+      return
     end
-
-    stack_update_timer = hl.timer(update_nstack_count, { timeout = 25, type = "oneshot" })
+    stack_update_pending = true
+    hl.timer(function()
+      stack_update_pending = false
+      update_nstack_count()
+    end, { timeout = 25, type = "oneshot" })
   end
 
   local function dismiss_monocle_notice()
@@ -223,7 +237,9 @@ function M.setup(ctx)
 
   local function monocle_next()
     local window = hl.get_active_window()
-    if window and window.group and window.group.size and window.group.size > 1 then
+    if is_tabbed_workspace(active_workspace()) then
+      focus_tab(1)
+    elseif window and window.group and window.group.size and window.group.size > 1 then
       dispatch(hl.dsp.group.next({ window = window_selector(window) }))
     elseif current_layout == monocle_layout then
       dispatch(hl.dsp.layout("cyclenext"))
@@ -235,7 +251,9 @@ function M.setup(ctx)
 
   local function monocle_prev()
     local window = hl.get_active_window()
-    if window and window.group and window.group.size and window.group.size > 1 then
+    if is_tabbed_workspace(active_workspace()) then
+      focus_tab(-1)
+    elseif window and window.group and window.group.size and window.group.size > 1 then
       dispatch(hl.dsp.group.prev({ window = window_selector(window) }))
     elseif current_layout == monocle_layout then
       dispatch(hl.dsp.layout("cycleprev"))
@@ -247,7 +265,7 @@ function M.setup(ctx)
 
   local function focus_direction(direction)
     overview_trace("focus_direction " .. direction)
-    if active_group_size() > 1 or current_layout == monocle_layout then
+    if is_tabbed_workspace(active_workspace()) or active_group_size() > 1 or current_layout == monocle_layout then
       if direction == "up" or direction == "left" then
         monocle_prev()
       else
@@ -260,6 +278,11 @@ function M.setup(ctx)
   end
 
   local function swap_direction(direction)
+    if is_tabbed_workspace(active_workspace()) then
+      move_tab((direction == "up" or direction == "left") and -1 or 1)
+      return
+    end
+
     if enable_nstack and is_nstack_layout(current_layout) and active_group_size() <= 1 then
       dispatch(hl.dsp.layout("swapdirection " .. direction))
       return
@@ -287,41 +310,6 @@ function M.setup(ctx)
         dispatch(hl.dsp.focus({ window = target_selector }))
       end
     end
-  end
-
-  local function notify_tabbed_group(text)
-    hl.notification.create({
-      text = text,
-      duration = 1800,
-      icon = notification_icons.info,
-      color = "rgba(edb443ff)",
-      font_size = 13,
-    })
-  end
-
-  local function active_workspace_tiled_group_candidates(workspace)
-    local candidates = tiled_windows(workspace)
-    sort_windows_by_focus_history(candidates)
-    return candidates
-  end
-
-  local function move_window_into_group(window, anchor)
-    local selector = window_selector(window)
-    if not selector then
-      return false
-    end
-
-    for _, direction in ipairs(grouping_directions(window, anchor)) do
-      dispatch(hl.dsp.focus({ window = selector }))
-      dispatch(hl.dsp.window.move({ into_group = direction, window = selector }))
-
-      local active = hl.get_active_window()
-      if active and active.group and active.group.size and active.group.size > 1 then
-        return true
-      end
-    end
-
-    return false
   end
 
   local function window_contains_point(window, x, y)
@@ -368,203 +356,298 @@ function M.setup(ctx)
     return true
   end
 
-  local function find_tabbed_group_anchor(state)
-    local active = hl.get_active_window()
-    if active and active.group and active.group.size and active.group.size > 1 then
-      return active
-    end
-
-    if not state then
-      return nil
-    end
-
-    local workspace = active_workspace()
-    for _, window in ipairs(hl.get_windows()) do
-      if
-        window
-        and window.address == state.anchor
-        and same_workspace(window.workspace, workspace)
-        and window.group
-        and window.group.size
-        and window.group.size > 1
-      then
-        return window
-      end
-    end
-
-    return nil
+  -- Tabbed mode maximizes one tile and lets focus carry the maximize to the
+  -- next. Windows are never regrouped, so the layout underneath stays intact.
+  is_tabbed_workspace = function(workspace)
+    return is_normal_workspace(workspace) and tabbed_workspaces[workspace_key(workspace)] ~= nil
   end
 
-  local function ordered_windows_for_tabbed_group_restore(state, workspace_id)
-    local ordered = {}
-    local seen = {}
-    local live_windows = windows_by_address()
-    local workspace = workspace_id and hl.get_workspace(tostring(workspace_id)) or active_workspace()
-
-    if state and state.order then
-      for _, address in ipairs(state.order) do
-        local window = live_windows[address]
-        if window and not window.floating and not window.hidden and (not workspace or same_workspace(window.workspace, workspace)) then
-          ordered[#ordered + 1] = window
-          seen[address] = true
-        end
-      end
-    end
-
-    if workspace then
-      for _, window in ipairs(tiled_windows(workspace)) do
-        if window and window.address and not seen[window.address] then
-          ordered[#ordered + 1] = window
-          seen[window.address] = true
-        end
-      end
-    end
-
-    return ordered
+  local function maximized_window(workspace)
+    local window = workspace and workspace.fullscreen_window
+    return window and tonumber(window.fullscreen) == 1 and window or nil
   end
 
-  local function restore_tabbed_group_window_order(state, workspace_id)
-    local ordered = ordered_windows_for_tabbed_group_restore(state, workspace_id)
-    if #ordered <= 1 or not workspace_id then
+  local function set_maximized(window, enabled)
+    dispatch(hl.dsp.window.fullscreen({
+      mode = "maximized",
+      action = enabled and "set" or "unset",
+      layout_aware = false,
+      window = window_selector(window),
+    }))
+  end
+
+  local function same_group(left, right)
+    return left.group ~= nil and left.group == right.group
+  end
+
+  -- Hidden tiles keep their real geometry, so the maximized window's own slot
+  -- is the area the others leave uncovered. Returns the center of that area.
+  local function uncovered_center(tabs, maximized)
+    local area, moment_x, moment_y = 0, 0, 0
+    local counted = {}
+    local function add(window, sign)
+      local geometry = tiled_window_geometry(window)
+      if geometry then
+        local size = sign * geometry.width * geometry.height
+        area = area + size
+        moment_x = moment_x + size * (geometry.x + geometry.width / 2)
+        moment_y = moment_y + size * (geometry.y + geometry.height / 2)
+      end
+    end
+
+    add(maximized, 1)
+    for _, window in ipairs(tabs) do
+      local x, y = window_center(window)
+      local slot = x .. "," .. y
+      if window.address ~= maximized.address and not same_group(window, maximized) and not counted[slot] then
+        counted[slot] = true
+        add(window, -1)
+      end
+    end
+    if area <= 0 then
+      return window_center(maximized)
+    end
+
+    -- Gaps skew the estimate, so line it up with the column it falls in.
+    local x, y = moment_x / area, moment_y / area
+    for _, window in ipairs(tabs) do
+      local geometry = window.address ~= maximized.address and not same_group(window, maximized) and tiled_window_geometry(window)
+      if geometry and math.abs(geometry.x + geometry.width / 2 - x) < geometry.width / 4 then
+        return geometry.x + geometry.width / 2, y
+      end
+    end
+    return x, y
+  end
+
+  local function tab_order(workspace)
+    local tabs = tiled_windows(workspace)
+    local maximized = maximized_window(workspace)
+    if not maximized or maximized.floating then
+      sort_windows_by_visual_position(tabs)
+      return tabs
+    end
+
+    local x, y = uncovered_center(tabs, maximized)
+    sort_windows_by_visual_position(tabs, function(window)
+      if window.address == maximized.address or same_group(window, maximized) then
+        return x, y
+      end
+      return window_center(window)
+    end)
+    return tabs
+  end
+
+  -- on_focus_under_fullscreen is global, so only override it while the active
+  -- workspace is showing tabs and nothing anywhere is really fullscreen. The sync
+  -- restores the maximize when the default policy drops it.
+  local function apply_tabbed_focus_policy()
+    local policy = is_tabbed_workspace(active_workspace()) and 1 or 2
+    for _, workspace in ipairs(hl.get_workspaces()) do
+      local window = workspace.fullscreen_window
+      if window and tonumber(window.fullscreen) == 2 then
+        policy = 2
+      end
+    end
+    if policy ~= tabbed_focus_policy then
+      tabbed_focus_policy = policy
+      hl.config({ misc = { on_focus_under_fullscreen = policy } })
+    end
+  end
+
+  -- Read back after a config reload, and by the WorkspaceTabs bar widget:
+  -- workspace id, selected window, then every window in tab order.
+  local function save_tabs()
+    if not tabs_state_path or verify_config then
       return
     end
 
-    local restore_workspace = tabbed_group_restore_workspace_prefix .. tostring(workspace_id)
-    for _, window in ipairs(ordered) do
-      move_window_to_workspace(restore_workspace, false, window)
+    local lines = {}
+    for key, addresses in pairs(tabbed_workspaces) do
+      local workspace = hl.get_workspace(key)
+      local selected = workspace and workspace.fullscreen_window
+      lines[#lines + 1] = table.concat({ key, selected and selected.address or "-", table.concat(addresses, " ") }, "\t")
     end
+    table.sort(lines)
 
-    for _, window in ipairs(ordered) do
-      move_window_to_workspace(workspace_id, false, window)
-    end
-  end
-
-  local function restore_workspace_tabbed_group()
-    local key = workspace_key()
-    local state = tabbed_workspace_groups[key]
-    local entry_focused = hl.get_active_window()
-    local anchor = find_tabbed_group_anchor(state)
-    local anchor_selector = window_selector(anchor)
-    local target_workspace_id = anchor and anchor.workspace and anchor.workspace.id
-
-    if not anchor_selector then
-      tabbed_workspace_groups[key] = nil
-      set_layout(columns_layout)
-      notify_tabbed_group("No tabbed group to restore")
+    local contents = table.concat(lines, "\n") .. "\n"
+    if contents == saved_tabs then
       return
     end
 
-    dispatch(hl.dsp.focus({ window = anchor_selector }))
-    dispatch(hl.dsp.group.toggle({ window = anchor_selector }))
-    tabbed_workspace_groups[key] = nil
-    set_layout(columns_layout)
-    restore_tabbed_group_window_order(state, target_workspace_id)
-    if not focus_window_with_cursor(entry_focused) then
-      focus_window_with_cursor(anchor)
+    local file = io.open(tabs_state_path .. ".tmp", "w")
+    if file then
+      file:write(contents)
+      file:close()
+      os.rename(tabs_state_path .. ".tmp", tabs_state_path)
+      saved_tabs = contents
     end
+  end
+
+  local function maximize_a_tab(workspace, tabs)
+    local focused = hl.get_active_window()
+    local target = tabs[1]
+    for _, window in ipairs(tabs) do
+      if (window.focus_history_id or 0) < (target.focus_history_id or 0) then
+        target = window
+      end
+    end
+
+    set_maximized(target, true)
+    if focused and focused.floating and same_workspace(focused.workspace, workspace) then
+      dispatch(hl.dsp.focus({ window = window_selector(focused) }))
+    end
+  end
+
+  local function leave_tabbed_mode(workspace, key)
+    tabbed_workspaces[key or workspace_key(workspace)] = nil
+    apply_tabbed_focus_policy()
+    local window = maximized_window(workspace)
+    if window then
+      set_maximized(window, false)
+    end
+    save_tabs()
     schedule_nstack_count_update()
   end
 
-  local function gather_workspace_into_tabbed_group()
+  local function sync_tabbed_workspaces()
+    local keys = {}
+    for key in pairs(tabbed_workspaces) do
+      keys[#keys + 1] = key
+    end
+
+    for _, key in ipairs(keys) do
+      local previous = tabbed_workspaces[key]
+      local workspace = hl.get_workspace(key)
+      local tabs = workspace and tab_order(workspace) or {}
+      tabbed_workspaces[key] = window_address_list(tabs)
+
+      -- A maximized window keeps that state when it moves elsewhere.
+      local present = window_address_set(tabs)
+      for _, address in ipairs(previous) do
+        local window = not present[address] and hl.get_window("address:" .. address)
+        if window and tonumber(window.fullscreen) == 1 and not is_tabbed_workspace(window.workspace) then
+          set_maximized(window, false)
+        end
+      end
+
+      if #tabs <= 1 then
+        leave_tabbed_mode(workspace, key)
+      else
+        local maximized = maximized_window(workspace)
+        if maximized and maximized.floating then
+          set_maximized(maximized, false)
+          maximized = nil
+        end
+        if not maximized and not workspace.fullscreen_window then
+          maximize_a_tab(workspace, tabs)
+        end
+      end
+    end
+
+    apply_tabbed_focus_policy()
+    save_tabs()
+  end
+
+  local function schedule_tabbed_sync()
+    if tabbed_sync_pending then
+      return
+    end
+    tabbed_sync_pending = true
+    hl.timer(function()
+      tabbed_sync_pending = false
+      sync_tabbed_workspaces()
+    end, { timeout = 25, type = "oneshot" })
+  end
+
+  local function restore_tabs()
+    local file = tabs_state_path and io.open(tabs_state_path, "r")
+    if not file then
+      return
+    end
+
+    for line in file:lines() do
+      local key, addresses = line:match("^(%d+)\t%S+\t(.*)$")
+      if key and not tabbed_workspaces[key] then
+        tabbed_workspaces[key] = {}
+        for address in addresses:gmatch("%S+") do
+          table.insert(tabbed_workspaces[key], address)
+        end
+      end
+    end
+    file:close()
+    schedule_tabbed_sync()
+  end
+
+  local function toggle_tabbed_mode()
     local workspace = active_workspace()
     if not is_normal_workspace(workspace) then
       return
     end
 
-    local key = workspace_key(workspace)
-    if tabbed_workspace_groups[key] or active_group_size() > 1 then
-      restore_workspace_tabbed_group()
+    if is_tabbed_workspace(workspace) then
+      local focused = hl.get_active_window()
+      leave_tabbed_mode(workspace)
+      focus_window_with_cursor(focused)
       return
     end
 
-    local original_windows = tiled_windows(workspace)
-    sort_windows_by_visual_position(original_windows)
-    local original_order = window_address_list(original_windows)
-    local candidates = active_workspace_tiled_group_candidates(workspace)
-    if #candidates <= 1 then
-      set_layout(columns_layout)
+    local tabs = tab_order(workspace)
+    if #tabs <= 1 then
       return
     end
 
-    local candidate_addresses = window_address_set(candidates)
+    tabbed_workspaces[workspace_key(workspace)] = window_address_list(tabs)
+    maximize_a_tab(workspace, tabs)
+    apply_tabbed_focus_policy()
+  end
+
+  local function active_tab_index(workspace, tabs)
     local focused = hl.get_active_window()
-    local anchor = nil
-    if focused and not focused.floating and not focused.group and window_address_in_set(focused, candidate_addresses) then
-      anchor = focused
+    if not focused or focused.floating then
+      focused = workspace.fullscreen_window
     end
-
-    if not anchor then
-      for _, window in ipairs(candidates) do
-        if not window.group then
-          anchor = window
-          break
-        end
+    for index, window in ipairs(tabs) do
+      if focused and window.address == focused.address then
+        return index
       end
     end
+    return 1
+  end
 
-    local anchor_selector = window_selector(anchor)
-    if not anchor_selector then
-      notify_tabbed_group("Current tiled windows are already grouped")
+  focus_tab = function(delta)
+    local workspace = active_workspace()
+    local tabs = tab_order(workspace)
+    if #tabs > 0 then
+      local index = (active_tab_index(workspace, tabs) - 1 + delta) % #tabs + 1
+      dispatch(hl.dsp.focus({ window = window_selector(tabs[index]) }))
+    end
+  end
+
+  move_tab = function(delta)
+    local workspace = active_workspace()
+    local tabs = tab_order(workspace)
+    local index = active_tab_index(workspace, tabs)
+    local target = tabs[index + delta]
+    if not target or not maximized_window(workspace) or same_group(tabs[index], target) then
       return
     end
 
-    set_layout(columns_layout)
-
-    dispatch(hl.dsp.focus({ window = anchor_selector }))
-    dispatch(hl.dsp.group.toggle({ window = anchor_selector }))
-
-    local group_windows = {}
-    for _, window in ipairs(candidates) do
-      if window ~= anchor and not window.group then
-        group_windows[#group_windows + 1] = window
-      end
-    end
-
-    local anchor_x, anchor_y = window_center(anchor)
-    table.sort(group_windows, function(left, right)
-      return window_distance_squared(left, anchor_x, anchor_y) < window_distance_squared(right, anchor_x, anchor_y)
-    end)
-
-    local grouped_count = 1
-    for _, window in ipairs(group_windows) do
-      if move_window_into_group(window, anchor) then
-        grouped_count = grouped_count + 1
-      end
-    end
-
-    if grouped_count <= 1 then
-      dispatch(hl.dsp.focus({ window = anchor_selector }))
-      dispatch(hl.dsp.group.toggle({ window = anchor_selector }))
-      notify_tabbed_group("Unable to group tiled windows")
-      if not focus_window_with_cursor(focused) then
-        focus_window_with_cursor(anchor)
-      end
-      return
-    elseif grouped_count < #candidates then
-      notify_tabbed_group("Grouped " .. tostring(grouped_count) .. " of " .. tostring(#candidates) .. " tiled windows")
-    end
-
-    tabbed_workspace_groups[key] = {
-      anchor = anchor.address,
-      order = original_order,
-      windows = candidate_addresses,
-    }
-    if not focus_window_with_cursor(focused) then
-      focus_window_with_cursor(anchor)
-    end
+    -- Hyprland refuses to swap a maximized window.
+    set_maximized(tabs[index], false)
+    dispatch(hl.dsp.window.swap({ window = window_selector(tabs[index]), target = window_selector(target) }))
+    set_maximized(tabs[index], true)
   end
 
   local function force_columns_layout()
-    if active_group_size() > 1 or tabbed_workspace_groups[workspace_key()] then
-      restore_workspace_tabbed_group()
-    else
-      set_layout(columns_layout)
+    if is_tabbed_workspace(active_workspace()) then
+      toggle_tabbed_mode()
     end
+    set_layout(columns_layout)
   end
 
-  local function cycle_layout_or_restore_tabbed_group()
-    if active_group_size() > 1 or tabbed_workspace_groups[workspace_key()] then
-      restore_workspace_tabbed_group()
+  local function cycle_layout_or_leave_tabbed_mode()
+    if is_tabbed_workspace(active_workspace()) then
+      toggle_tabbed_mode()
       return
     end
 
@@ -697,16 +780,13 @@ function M.setup(ctx)
   ctx.swap_direction = swap_direction
   ctx.focus_workspace = focus_workspace
   ctx.move_window_to_workspace = move_window_to_workspace
-  ctx.notify_tabbed_group = notify_tabbed_group
-  ctx.active_workspace_tiled_group_candidates = active_workspace_tiled_group_candidates
-  ctx.move_window_into_group = move_window_into_group
-  ctx.find_tabbed_group_anchor = find_tabbed_group_anchor
-  ctx.ordered_windows_for_tabbed_group_restore = ordered_windows_for_tabbed_group_restore
-  ctx.restore_tabbed_group_window_order = restore_tabbed_group_window_order
-  ctx.restore_workspace_tabbed_group = restore_workspace_tabbed_group
-  ctx.gather_workspace_into_tabbed_group = gather_workspace_into_tabbed_group
+  ctx.is_tabbed_workspace = is_tabbed_workspace
+  ctx.apply_tabbed_focus_policy = apply_tabbed_focus_policy
+  ctx.schedule_tabbed_sync = schedule_tabbed_sync
+  ctx.restore_tabs = restore_tabs
+  ctx.toggle_tabbed_mode = toggle_tabbed_mode
   ctx.force_columns_layout = force_columns_layout
-  ctx.cycle_layout_or_restore_tabbed_group = cycle_layout_or_restore_tabbed_group
+  ctx.cycle_layout_or_leave_tabbed_mode = cycle_layout_or_leave_tabbed_mode
   ctx.copy_windows = copy_windows
   ctx.swap_current_workspace_with = swap_current_workspace_with
   ctx.enter_workspace_swap_mode = enter_workspace_swap_mode

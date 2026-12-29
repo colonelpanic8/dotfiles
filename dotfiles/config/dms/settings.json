@@ -221,6 +221,10 @@
           "workspaceFocusedBorderThickness": 3
         },
         {
+          "id": "workspaceTabs",
+          "enabled": true
+        },
+        {
           "id": "hiddenWindows",
           "enabled": true
         },

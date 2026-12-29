@@ -36,6 +36,14 @@ configuration. Clicking the bucket background does nothing. Clicking a
 minimized window restores it to the active workspace before focusing it.
 Chrome windows currently use application icons instead of tab favicons.
 
+Super+Ctrl+Space maximizes the focused tile, and focusing another tile hands
+the maximize over, so the workspace behaves like one set of tabs while its
+layout stays untouched. While that is on, the local `WorkspaceTabs` plugin
+lists the workspace's windows by title, in layout order, beside the workspace
+widget; clicking one focuses it. Hyprland's config publishes the list in
+`$XDG_RUNTIME_DIR/hyprland-tabs-<instance>`, because the shell sorts windows by
+position and a maximized window reports the workspace origin.
+
 ## Widgets and tray
 
 Clock, media controls, audio, networking, Bluetooth, CPU temperatures, GPU

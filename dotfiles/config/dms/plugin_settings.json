@@ -34,5 +34,8 @@
   },
   "desktopTemps": {
     "enabled": true
+  },
+  "workspaceTabs": {
+    "enabled": true
   }
 }

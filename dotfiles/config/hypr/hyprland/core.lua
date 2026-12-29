@@ -430,12 +430,6 @@ function M.setup(ctx)
     return #tiled_windows(workspace)
   end
 
-  local function sort_windows_by_focus_history(windows)
-    table.sort(windows, function(left, right)
-      return (left.focus_history_id or 0) < (right.focus_history_id or 0)
-    end)
-  end
-
   local function window_address_set(windows)
     local addresses = {}
     for _, window in ipairs(windows) do
@@ -454,20 +448,6 @@ function M.setup(ctx)
       end
     end
     return addresses
-  end
-
-  local function window_address_in_set(window, addresses)
-    return window and window.address and addresses[window.address] or false
-  end
-
-  local function windows_by_address()
-    local windows = {}
-    for _, window in ipairs(hl.get_windows()) do
-      if window and window.address then
-        windows[window.address] = window
-      end
-    end
-    return windows
   end
 
   local function numeric_component(value, key, index)
@@ -512,17 +492,11 @@ function M.setup(ctx)
     }
   end
 
-  local function window_distance_squared(window, x, y)
-    local wx, wy = window_center(window)
-    local dx = wx - x
-    local dy = wy - y
-    return dx * dx + dy * dy
-  end
-
-  local function sort_windows_by_visual_position(windows)
+  local function sort_windows_by_visual_position(windows, center)
+    center = center or window_center
     table.sort(windows, function(left, right)
-      local left_x, left_y = window_center(left)
-      local right_x, right_y = window_center(right)
+      local left_x, left_y = center(left)
+      local right_x, right_y = center(right)
 
       if math.abs(left_x - right_x) > 10 then
         return left_x < right_x
@@ -532,29 +506,6 @@ function M.setup(ctx)
       end
       return tostring(left.address or "") < tostring(right.address or "")
     end)
-  end
-
-  local function grouping_direction(window, anchor)
-    local wx, wy = window_center(window)
-    local ax, ay = window_center(anchor)
-    local dx = wx - ax
-    local dy = wy - ay
-
-    if math.abs(dx) >= math.abs(dy) then
-      return dx >= 0 and "left" or "right"
-    end
-    return dy >= 0 and "up" or "down"
-  end
-
-  local function grouping_directions(window, anchor)
-    local primary = grouping_direction(window, anchor)
-    local directions = { primary }
-    for _, direction in ipairs({ "left", "right", "up", "down" }) do
-      if direction ~= primary then
-        directions[#directions + 1] = direction
-      end
-    end
-    return directions
   end
 
   local function workspace_window_count(workspace_id)
@@ -613,18 +564,12 @@ function M.setup(ctx)
   ctx.is_normal_window = is_normal_window
   ctx.tiled_windows = tiled_windows
   ctx.tiled_window_count = tiled_window_count
-  ctx.sort_windows_by_focus_history = sort_windows_by_focus_history
   ctx.window_address_set = window_address_set
   ctx.window_address_list = window_address_list
-  ctx.window_address_in_set = window_address_in_set
-  ctx.windows_by_address = windows_by_address
   ctx.numeric_component = numeric_component
   ctx.window_center = window_center
   ctx.tiled_window_geometry = tiled_window_geometry
-  ctx.window_distance_squared = window_distance_squared
   ctx.sort_windows_by_visual_position = sort_windows_by_visual_position
-  ctx.grouping_direction = grouping_direction
-  ctx.grouping_directions = grouping_directions
   ctx.workspace_window_count = workspace_window_count
   ctx.find_empty_workspace = find_empty_workspace
 end

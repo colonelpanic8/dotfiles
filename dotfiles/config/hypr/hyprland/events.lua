@@ -26,7 +26,7 @@ function M.setup(ctx)
     }
     fullscreen_states[address] = current
 
-    if window.floating or current_layout == monocle_layout or is_game_like_window(window) then
+    if window.floating or current_layout == monocle_layout or is_tabbed_workspace(window.workspace) or is_game_like_window(window) then
       return
     end
 
@@ -83,6 +83,16 @@ function M.setup(ctx)
   hl.on("window.move_to_workspace", schedule_nstack_count_update)
   hl.on("workspace.active", sync_layout_for_active_workspace)
   hl.on("monitor.focused", sync_layout_for_active_workspace)
+
+  hl.on("config.reloaded", restore_tabs)
+  hl.on("workspace.active", apply_tabbed_focus_policy)
+  hl.on("monitor.focused", apply_tabbed_focus_policy)
+  hl.on("window.open", schedule_tabbed_sync)
+  hl.on("window.close", schedule_tabbed_sync)
+  hl.on("window.destroy", schedule_tabbed_sync)
+  hl.on("window.move_to_workspace", schedule_tabbed_sync)
+  hl.on("window.update_state", schedule_tabbed_sync)
+  hl.on("window.fullscreen", schedule_tabbed_sync)
 
   hl.on("window.open", update_monocle_notice)
   hl.on("window.destroy", update_monocle_notice)

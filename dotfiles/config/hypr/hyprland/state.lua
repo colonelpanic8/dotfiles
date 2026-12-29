@@ -5,6 +5,10 @@ local grid_layout = "grid"
 local quadrants_layout = "quadrants"
 local monocle_layout = "monocle"
 
+local runtime_dir = os.getenv("XDG_RUNTIME_DIR")
+local instance = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+local tabs_state_path = runtime_dir and instance and (runtime_dir .. "/hyprland-tabs-" .. instance) or nil
+
 return {
   main_mod = "SUPER",
   mod_alt = "SUPER + ALT",
@@ -57,7 +61,6 @@ return {
     "^Heroic Games Launcher$",
     "^Steam$",
   },
-  tabbed_group_restore_workspace_prefix = "special:tabbed-monocle-restore-",
   current_layout = columns_layout,
   enable_nstack = true,
   -- Disabled 2026-06-11: live-preview backend SEGVs Hyprland (shouldRenderWindow
@@ -77,10 +80,14 @@ return {
   hypr_visual_performance_mode = false,
   configure_nstack_plugin_from_lua = false,
   workspace_layouts = {},
-  tabbed_workspace_groups = {},
+  tabbed_workspaces = {},
+  tabbed_focus_policy = nil,
+  tabbed_sync_pending = false,
+  tabs_state_path = tabs_state_path,
+  saved_tabs = nil,
   quadrants_arranging = false,
   window_picker_mode = nil,
   window_picker_candidates = {},
-  stack_update_timer = nil,
+  stack_update_pending = false,
   monocle_notice = nil,
 }

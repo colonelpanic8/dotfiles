@@ -116,6 +116,10 @@ in {
               src = config.lib.file.mkOutOfStoreSymlink "${dmsConfigDir}/plugins/OrgAgenda";
               settings = {};
             };
+            workspaceTabs = {
+              src = config.lib.file.mkOutOfStoreSymlink "${dmsConfigDir}/plugins/WorkspaceTabs";
+              settings = {};
+            };
           };
           managePluginSettings = false;
         };

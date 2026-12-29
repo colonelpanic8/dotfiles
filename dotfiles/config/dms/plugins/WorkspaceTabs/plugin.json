@@ -1,0 +1,10 @@
+{
+  "id": "workspaceTabs",
+  "name": "Workspace Tabs",
+  "description": "Windows of a workspace in Hyprland tabbed mode, in tab order",
+  "version": "1.0.0",
+  "author": "Ivan Malison",
+  "type": "widget",
+  "capabilities": ["dankbar-widget"],
+  "component": "./WorkspaceTabs.qml"
+}
