@@ -47,22 +47,10 @@ in {
     }
   ];
 
-  age.secrets.dominion-online-astra-password.file = ./secrets/dominion-online-astra-password.age;
-
   services.dominion = {
     enable = true;
     syncAssets = true;
     onlinePasswordCredential = "/var/lib/private/dominion-online-password.cred";
-    onlineAccounts.astra = {
-      account = "AstraDominion";
-      owner = "colonelpanic8";
-      exclusive = true;
-      passwordFile = config.age.secrets.dominion-online-astra-password.path;
-      settings = {
-        resume = true;
-        min_opponent_level = 46;
-      };
-    };
     onlineAccounts.sol = {
       account = "SolDominion";
       owner = "colonelpanic8";
