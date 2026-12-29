@@ -11,7 +11,10 @@
           /bin/sleep 5
         done
 
-        /usr/bin/open -gja ${lib.escapeShellArg application} || true
+        until /usr/bin/open -gja ${lib.escapeShellArg application}; do
+          /bin/launchctl print "gui/$UID" >/dev/null 2>&1 || break
+          /bin/sleep 30
+        done
 
         while /bin/launchctl print "gui/$UID" >/dev/null 2>&1; do
           /bin/sleep 5
