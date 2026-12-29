@@ -25,14 +25,22 @@
       "model": "gpt-6-luna"
     },
     {
-      "provider": "codex",
-      "model": "gpt-6.3-astra"
-    },
-    {
       "provider": "claudeAgent",
       "model": "claude-opus-5-6"
+    },
+    {
+      "provider": "codex",
+      "model": "gpt-6.3-astra"
     }
   ],
+  "providerModelPreferences": {
+    "codex_alex": {
+      "hiddenModels": [
+        "gpt-6-luna"
+      ],
+      "modelOrder": []
+    }
+  },
   "projectScriptOverrides": {
     "mcp:4c6543ca-9de9-455a-9534-95c275e60c51": [
       {
@@ -556,21 +564,7 @@
         }
       ]
     },
-    "9f67fd84-0711-4cc7-90e1-77a5e193f043": {
-      "mcpServers": {
-        "dominion_lab": {
-          "enabled": true,
-          "transport": {
-            "type": "stdio",
-            "command": "/home/imalison/.local/bin/dominion-lab",
-            "args": [
-              "mcp"
-            ],
-            "env": []
-          }
-        }
-      }
-    }
+    "c523bff3-172c-4ab6-89fd-1e73e18c8992": {}
   },
   "projectSettingsFolded": true,
   "providerDisplayNamesMigrated": true,
@@ -596,6 +590,17 @@
         "value": "standard"
       }
     ]
+  },
+  "providerInstances": {
+    "codex_korin": {
+      "driver": "codex",
+      "displayName": "Korin",
+      "enabled": true,
+      "usageAccess": "allowed",
+      "config": {
+        "homePath": "~/.codex-korin"
+      }
+    }
   },
   "mcpServers": {
     "spannercg": {
