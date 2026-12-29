@@ -356,11 +356,6 @@
     "when": "!terminalFocus"
   },
   {
-    "key": "mod+shift+s",
-    "command": "thread.settle",
-    "when": "!terminalFocus"
-  },
-  {
     "key": "mod+shift+p",
     "command": "thread.pin",
     "when": "!terminalFocus"
@@ -499,5 +494,10 @@
     "key": "mod+shift+5",
     "command": "usage.period.all",
     "when": "usagePageOpen"
+  },
+  {
+    "key": "mod+shift+backspace",
+    "command": "thread.settle",
+    "when": "!terminalFocus"
   }
 ]
