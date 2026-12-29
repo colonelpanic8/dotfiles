@@ -1107,11 +1107,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798528756,
-        "narHash": "sha256-0xfl91n+O+JQdKeRAn2KP1g7ryRYrl7Ww8o3DR+baYs=",
+        "lastModified": 1798530324,
+        "narHash": "sha256-1nE1EgIs6F+8/yto7buwWiNWyITeD3NU4B+p/ZvaWBk=",
         "owner": "colonelpanic8",
         "repo": "freefall",
-        "rev": "6ca32a118f9dc8afb34217809b2e6b7ef7061bac",
+        "rev": "a6a58f747b299ccd948fd98e30b8b37e51aa5f05",
         "type": "github"
       },
       "original": {
