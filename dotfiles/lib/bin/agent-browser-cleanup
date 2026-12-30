@@ -13,73 +13,137 @@ NO_TABS = {
     "switch_browser",
     "shortcuts_list",
 }
+NO_GROUP = (
+    "This session has no tab group of its own.",
+    "No MCP tab groups found",
+)
+
+
+def decoded(value):
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return None
+    return value
+
+
+def close_requests(name, args):
+    if name == "tabs_close_mcp":
+        yield "", args.get("tabId")
+    elif name == "browser_batch":
+        actions = decoded(args.get("actions"))
+        if isinstance(actions, list):
+            for action in actions:
+                if (
+                    isinstance(action, dict)
+                    and action.get("name") == "tabs_close_mcp"
+                    and isinstance(action.get("input"), dict)
+                ):
+                    yield "[tabs_close_mcp] ", action["input"].get("tabId")
+
+
+def result_texts(result):
+    if isinstance(result, str):
+        yield result
+    elif isinstance(result, list):
+        for item in result:
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                yield item["text"]
+
+
+def record_context(text, tabs, shared):
+    if text.startswith(NO_GROUP):
+        return True
+    snapshot = decoded(text)
+    if not isinstance(snapshot, dict) or not isinstance(
+        snapshot.get("availableTabs"), list
+    ):
+        return False
+    if isinstance(snapshot.get("sharedTabId"), int):
+        shared.add(snapshot["sharedTabId"])
+    for tab in snapshot["availableTabs"]:
+        if isinstance(tab, dict) and isinstance(tab.get("tabId"), int):
+            (shared if tab.get("shared") else tabs).add(tab["tabId"])
+    return True
+
+
+def record_result(name, args, texts, tabs, shared):
+    checked = False
+    for text in texts:
+        if name == "tabs_context_mcp" and record_context(text, tabs, shared):
+            checked = True
+        elif name == "tabs_create_mcp":
+            created = re.match(r"Created new tab\. Tab ID: (\d+)", text)
+            if created:
+                tabs.add(int(created[1]))
+        # The extension appends this separate block even to browser_batch results.
+        if text.startswith("\n\nTab Context:"):
+            tabs.update(
+                int(tab)
+                for tab in re.findall(r"^\s*• tabId (\d+):", text, re.MULTILINE)
+            )
+            checked = True
+    tabs.difference_update(shared)
+    # A batch can fail midway. Match actual confirmations to requested closes.
+    for prefix, tab_id in close_requests(name, args):
+        if not isinstance(tab_id, int):
+            continue
+        confirmation = f"{prefix}Closed tab {tab_id}."
+        for text in texts:
+            if text.startswith(confirmation):
+                tabs.discard(tab_id)
+                if text.startswith(
+                    confirmation + " Group is now empty (auto-removed)."
+                ):
+                    checked = True
+    return checked
 
 
 def pending_tabs(lines):
     calls = {}
     tabs = set()
+    shared = set()
     unchecked = False
     for line in lines:
-        try:
-            entry = json.loads(line)
-        except ValueError:
+        entry = decoded(line)
+        if not isinstance(entry, dict) or not isinstance(entry.get("message"), dict):
             continue
-        message = entry.get("message", {})
-        content = message.get("content", [])
+        content = entry["message"].get("content")
+        blocks = (
+            [b for b in content if isinstance(b, dict)]
+            if isinstance(content, list)
+            else []
+        )
         # Tool results also have role=user; only a real prompt starts a new turn.
+        kinds = {block.get("type") for block in blocks}
         if (
             entry.get("type") == "user"
             and not entry.get("isMeta")
             and (
                 isinstance(content, str)
-                or any(block.get("type") == "text" for block in content)
+                or ("text" in kinds and "tool_result" not in kinds)
             )
         ):
             calls.clear()
             tabs.clear()
+            shared.clear()
             unchecked = False
-        if not isinstance(content, list):
-            continue
-        for block in content:
+        for block in blocks:
             if block.get("type") == "tool_use":
                 name = block.get("name", "")
                 if name.startswith(PREFIX) and name.removeprefix(PREFIX) not in NO_TABS:
-                    calls[block["id"]] = block
+                    calls[block["id"]] = (
+                        name.removeprefix(PREFIX),
+                        block.get("input", {}),
+                    )
             elif block.get("type") == "tool_result":
                 call = calls.pop(block.get("tool_use_id"), None)
                 if call is None or block.get("is_error"):
                     continue
-                result = block.get("content", [])
-                texts = (
-                    [result]
-                    if isinstance(result, str)
-                    else [item.get("text", "") for item in result]
-                )
-                unchecked = True
-                for text in texts:
-                    try:
-                        snapshot = json.loads(text)
-                    except ValueError:
-                        snapshot = None
-                    if isinstance(snapshot, dict) and "availableTabs" in snapshot:
-                        tabs.update(tab["tabId"] for tab in snapshot["availableTabs"])
-                        unchecked = False
-                    # The extension appends this context even to browser_batch results.
-                    if text.startswith("\n\nTab Context:"):
-                        tabs.update(
-                            int(tab) for tab in re.findall(r"• tabId (\d+):", text)
-                        )
-                        unchecked = False
-                if call["name"] == PREFIX + "tabs_close_mcp":
-                    # Require a successful close, not merely an attempted tool call.
-                    tab_id = call.get("input", {}).get("tabId")
-                    if any(text.startswith(f"Closed tab {tab_id}.") for text in texts):
-                        tabs.discard(tab_id)
-                        if any(
-                            "Group is now empty (auto-removed)." in text
-                            for text in texts
-                        ):
-                            unchecked = False
+                name, args = call
+                texts = list(result_texts(block.get("content")))
+                unchecked = not record_result(name, args, texts, tabs, shared)
     return bool(tabs) or unchecked
 
 
@@ -103,12 +167,13 @@ def main():
                     "reason": (
                         "Finish browser cleanup before ending this turn. Chrome was used and "
                         "cleanup is not confirmed. Query tabs_context_mcp with createIfEmpty: "
-                        "false, then close all tabs in THIS SESSION'S group with tabs_close_mcp, "
-                        "including blank tabs. Never close user tabs or another agent's group. "
+                        "false. Use tabs_close_mcp on only the temporary tabs you created, "
+                        "blanks included, newest first. Check for the final empty-group "
+                        "confirmation. Never close user-shared tabs or another session's tabs. "
                         "Do not recreate a group to check cleanup. If a tab must stay open for "
                         "the user, name it and explain why in your final response. If Chrome "
-                        "is unavailable or cleanup fails, report that limitation and finish; "
-                        "do not retry indefinitely."
+                        "is unavailable or cleanup fails, report that limitation and finish. "
+                        "Do not retry indefinitely."
                     ),
                 }
             )

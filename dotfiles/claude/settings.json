@@ -1,5 +1,16 @@
 {
   "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ ! -f /etc/claude-code/managed-settings.d/browser-cleanup.json ]; then exec \"$HOME/.lib/bin/agent-browser-cleanup\"; fi",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

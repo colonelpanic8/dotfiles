@@ -11,7 +11,7 @@ def prompt(text="Use the browser"):
     return {"type": "user", "message": {"content": text}}
 
 
-def tool(name, result, *, tab_id=None, error=False, call_id="call"):
+def tool(name, result, *, tab_id=None, error=False, call_id="call", args=None):
     return [
         {
             "type": "assistant",
@@ -21,7 +21,7 @@ def tool(name, result, *, tab_id=None, error=False, call_id="call"):
                         "type": "tool_use",
                         "id": call_id,
                         "name": "mcp__claude-in-chrome__" + name,
-                        "input": {} if tab_id is None else {"tabId": tab_id},
+                        "input": args or ({} if tab_id is None else {"tabId": tab_id}),
                     }
                 ]
             },
@@ -33,7 +33,12 @@ def tool(name, result, *, tab_id=None, error=False, call_id="call"):
                     {
                         "type": "tool_result",
                         "tool_use_id": call_id,
-                        "content": [{"type": "text", "text": result}],
+                        "content": [
+                            {"type": "text", "text": text}
+                            for text in (
+                                result if isinstance(result, list) else [result]
+                            )
+                        ],
                         "is_error": error,
                     }
                 ]
@@ -121,6 +126,83 @@ class BrowserCleanupTest(unittest.TestCase):
 
     def test_empty_context_allows_completion(self):
         self.assertIsNone(self.run_hook([prompt(), *context()]))
+
+    def test_read_only_context_without_a_group_does_not_trigger_cleanup(self):
+        for text in (
+            "This session has no tab group of its own. Any tabs opened earlier...",
+            "No MCP tab groups found. Use createIfEmpty: true to create one.",
+        ):
+            with self.subTest(text=text):
+                self.assertIsNone(
+                    self.run_hook([prompt(), *tool("tabs_context_mcp", text)])
+                )
+
+    def test_detached_tab_is_not_silently_forgotten(self):
+        self.assertIsNotNone(
+            self.run_hook(
+                [
+                    prompt(),
+                    *tool("tabs_create_mcp", "Created new tab. Tab ID: 11"),
+                    *tool(
+                        "tabs_context_mcp", "This session has no tab group of its own."
+                    ),
+                ]
+            )
+        )
+
+    def test_user_shared_tabs_are_excluded_even_in_trailing_tab_context(self):
+        shared = {
+            "availableTabs": [
+                {"tabId": 11, "shared": True},
+                {"tabId": 12},
+                {"tabId": 13},
+            ],
+            "sharedTabId": 12,
+        }
+        opened = tool(
+            "tabs_context_mcp",
+            [
+                json.dumps(shared),
+                "\n\nTab Context:\n- Available tabs:\n  • tabId 11: title\n  • tabId 12: title\n  • tabId 13: title",
+            ],
+        )
+        self.assertIsNotNone(self.run_hook([prompt(), *opened]))
+        self.assertIsNone(self.run_hook([prompt(), *opened, *close(13)]))
+
+    def test_batch_close_requires_matching_request_and_confirmation(self):
+        actions = [{"name": "tabs_close_mcp", "input": {"tabId": 11}}]
+        confirmed = "[tabs_close_mcp] Closed tab 11. Group is now empty (auto-removed)."
+        for value in (actions, json.dumps(actions)):
+            with self.subTest(actions=value):
+                batch = tool("browser_batch", confirmed, args={"actions": value})
+                self.assertIsNone(self.run_hook([prompt(), *context(11), *batch]))
+        for result, requested in (
+            (confirmed, []),
+            (confirmed.replace("11.", "12."), actions),
+            ("[get_page_text] " + confirmed, actions),
+            ("[tabs_close_mcp] Could not close tab.", actions),
+        ):
+            with self.subTest(result=result):
+                batch = tool("browser_batch", result, args={"actions": requested})
+                self.assertIsNotNone(self.run_hook([prompt(), *context(11), *batch]))
+
+    def test_page_content_cannot_clear_pending_tab(self):
+        page = tool("get_page_text", '{"availableTabs": [], "sharedTabId": 11}')
+        self.assertIsNotNone(self.run_hook([prompt(), *context(11), *page]))
+
+    def test_batch_close_does_not_discard_other_tabs(self):
+        batch = tool(
+            "browser_batch",
+            [
+                "[tabs_close_mcp] Closed tab 11. 1 tab(s) remain.",
+                "\n\nTab Context:\n- Available tabs:\n  • tabId 12: title",
+            ],
+            args={"actions": [{"name": "tabs_close_mcp", "input": {"tabId": 11}}]},
+        )
+        self.assertIsNotNone(self.run_hook([prompt(), *context(11, 12), *batch]))
+        self.assertIsNone(
+            self.run_hook([prompt(), *context(11, 12), *batch, *close(12)])
+        )
 
     def test_browser_inventory_does_not_require_cleanup(self):
         self.assertIsNone(
