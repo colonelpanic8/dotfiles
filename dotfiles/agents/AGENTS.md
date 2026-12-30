@@ -289,9 +289,9 @@ code never arrives.
 
 - Keep my keyboard focus, active tab, workspace, pointer, and clipboard undisturbed.
   Use the service's API or CLI when it covers the task. When a UI is needed,
-  **I want a connected background Chrome extension first**, including in T3 Code.
-  Use the shared preview when I ask for it or for a recording. Follow any
-  required browser routing in the host.
+  **use a connected background Chrome extension first**. This is my standing
+  request to switch to Chrome in T3 Code after any required host checks.
+  Use the shared preview when I ask for it or for a recording.
 - **OpenAI / Codex** — check the current browser inventory (start with
   `cua.getState()` in CUA). Use the ChatGPT Chrome connection of type `extension`
   in the right profile. Create a task tab through the extension. The in-app
@@ -307,12 +307,20 @@ code never arrives.
   Leave user tabs and other sessions alone unless I ask to use one. Don't
   launch another Chrome profile or restart Chrome to find a login. If a tool
   takes focus, stop opening tabs with it and switch to a background route.
-- With Claude in Chrome, call `tabs_context_mcp` with `createIfEmpty: true`
-  only when ready to work. Reuse the initial blank tab. On success or failure,
-  use `createIfEmpty: false` to check your group and `tabs_close_mcp` to close
-  every tab you created, blanks included. The last close should report an empty
-  group. Never recreate one to verify cleanup. For every provider, clean up your
-  temporary tabs, report failed cleanup, and identify anything left for me.
+- With Claude in Chrome, **check `tabs_context_mcp` with `createIfEmpty: false`
+  first**. There are two different kinds of group.
+  - Claude Code's “This session has no tab group of its own” means you can
+    use `createIfEmpty: true` when ready. Reuse the new group's blank tab.
+  - The standalone bridge (Gemini and Codex fallback) shares a group across
+    sessions. Use `tabs_create_mcp` to add your own background tab to an
+    existing group. Never reuse its first tab. If it says “No MCP tab groups
+    found”, **don't use `createIfEmpty: true`**. That opens a focused window.
+    Use a background fallback instead.
+- On success or failure, close the temporary tabs you created, blanks included.
+  In Claude in Chrome, check with `createIfEmpty: false`, close your IDs with
+  `tabs_close_mcp` newest first, and verify the close results. Your own group
+  should disappear. A shared group should keep everyone else's tabs. Never
+  recreate a group to verify cleanup. Report anything you couldn't close.
 - If no extension can do it, try an isolated preview, headless browser, or
   hidden workspace. With Chrome DevTools MCP, use `new_page` in the background
   and leave `bringToFront` off. Don't enable remote debugging or change browser
