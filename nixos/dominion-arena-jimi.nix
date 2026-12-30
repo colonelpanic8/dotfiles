@@ -66,6 +66,13 @@ in {
       # nginx is the only client: it names the real one in X-Forwarded-For.
       trust_proxy = true;
       agent_seats_per_day = 0;
+      superseded_by = {
+        "gemini-4-hydrogen" = "gemini-helium";
+        "claude-opus-5" = "claude-opus-5-5";
+        "claude-opus-5-5" = "claude-opus-5-6";
+        "gpt-6-astra" = "gpt-6.2-astra";
+        "gpt-6.2-astra" = "gpt-6.3-astra";
+      };
       # These accounts' bots may play the server's agents. Each account and its bots
       # together have one such game at a time. Mastermind is Pai Sho's.
       agent_limits = [
