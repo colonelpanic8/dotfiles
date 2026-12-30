@@ -285,31 +285,37 @@ code never arrives.
   task first. Hand back to the user only after the browser/desktop route
   has also failed, and say what you tried.
 
-## Browser Automation
+## Browser and computer use
 
-- Prefer the current provider's direct Chrome plugin for browser tasks.
-  Use the OpenAI Chrome extension (ChatGPT Chrome) for Codex, including in
-  T3 Code, and Claude in Chrome for Claude. Check which Chrome connections
-  the provider exposes in the current session before falling back.
-- If the provider's Chrome plugin cannot complete the task, try another
-  connected Chrome integration. Use computer use for broader desktop
-  interaction or when browser integrations cannot complete the task.
-- The Claude in Chrome extension lives only in a dedicated Chrome profile
-  (directory `~/.config/google-chrome/Claude`; launch it with
-  `google-chrome-stable --profile-directory=Claude`). That keeps it clear of
-  the Default profile's "New Tab, New Window" extension, which would pull
-  agent tabs out of their tab group. The profile carries only the sign-ins
-  made in it. When a site needs a login the profile lacks, have Ivan sign in
-  there; don't move the extension to another profile.
-- Claude in Chrome gives every session its own tab group and never removes
-  it. Before your final response, close every tab in your session's group
-  with `tabs_close_mcp` (closing the last tab removes the group), including
-  blank tabs and tabs left after a failed or abandoned attempt. Use
-  `tabs_context_mcp` with `createIfEmpty: false` to find the session's tabs;
-  never close the user's tabs or another agent's group. The final close
-  should report that the group is empty. Do not create a group to verify
-  cleanup. Leave a tab open only if the user needs to keep looking at it,
-  and say which one and why. If the browser is unavailable, report that
-  cleanup could not be completed.
-- Only call `tabs_context_mcp` with `createIfEmpty: true` when you are about
-  to use the browser. Calling it just to look creates an empty group.
+- Keep my keyboard focus, active tab, workspace, pointer, and clipboard undisturbed.
+  Use the service's API or CLI when it covers the task. When a UI is needed,
+  **I want a connected background Chrome extension first**, including in T3 Code.
+  Use the shared preview when I ask for it or for a recording. Follow any
+  required browser routing in the host.
+- **OpenAI / Codex** — check the current browser inventory (start with
+  `cua.getState()` in CUA). Use the ChatGPT Chrome connection of type `extension`
+  in the right profile. Create a task tab through the extension. The in-app
+  browser and native desktop controls are separate.
+- **Anthropic / Claude** — use Claude in Chrome. **Gemini / Antigravity** —
+  use the same extension via the `claude-in-chrome` MCP server. It's also
+  Codex's fallback. Discover deferred tools before assuming they're missing.
+  Check `list_connected_browsers` without opening a tab. A browser can be on a
+  different machine, even if `isLocal` is true. Check the target before using
+  localhost, local files, or a particular account. Don't guess between devices.
+- Use tab IDs and page tools. Reuse your own background tab and navigate it
+  directly instead of opening popups, focusing windows, or sending global keys.
+  Leave user tabs and other sessions alone unless I ask to use one. Don't
+  launch another Chrome profile or restart Chrome to find a login. If a tool
+  takes focus, stop opening tabs with it and switch to a background route.
+- With Claude in Chrome, call `tabs_context_mcp` with `createIfEmpty: true`
+  only when ready to work. Reuse the initial blank tab. On success or failure,
+  use `createIfEmpty: false` to check your group and `tabs_close_mcp` to close
+  every tab you created, blanks included. The last close should report an empty
+  group. Never recreate one to verify cleanup. For every provider, clean up your
+  temporary tabs, report failed cleanup, and identify anything left for me.
+- If no extension can do it, try an isolated preview, headless browser, or
+  hidden workspace. With Chrome DevTools MCP, use `new_page` in the background
+  and leave `bringToFront` off. Don't enable remote debugging or change browser
+  permissions just to work around a missing connection. For desktop-only work,
+  prefer window-targeted actions that preserve focus. Use foreground input
+  only when necessary and warn me first.

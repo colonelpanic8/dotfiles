@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  options,
   pkgs,
   ...
 }: let
@@ -33,15 +32,8 @@
         imalison@${address} /etc/profiles/per-user/imalison/bin/google-workspace-mcp
     ''
   );
-  server = {
-    command = lib.getExe command;
-  };
   statePath = "${config.xdg.stateHome}/google-workspace-mcp";
   clientPath = "${statePath}/oauth-client.age";
-  antigravityProfile = let
-    dataDir = config.services.t3code.dataDirectory;
-    instance = builtins.hashString "sha256" "antigravity";
-  in "${dataDir}/userdata/providers/antigravity/${instance}";
   credentialName = "ivanmalison@gmail.com.json";
   encryptedGrant = "${statePath}/grant.age";
   importClient = pkgs.writeShellScriptBin "google-workspace-mcp-import-client" ''
@@ -90,45 +82,18 @@
       --permissions gmail:full calendar:full drive:full
   '';
 in {
-  options.myModules.googleWorkspaceMcp.hostServer = lib.mkEnableOption "the private Google Workspace MCP server on ${host}";
+  options.myModules.googleWorkspaceMcp = {
+    hostServer = lib.mkEnableOption "the private Google Workspace MCP server on ${host}";
+    command = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = lib.getExe command;
+      description = "Command for the local or forwarded Google Workspace MCP client.";
+    };
+  };
 
   config = {
     home.packages = [command] ++ lib.optionals cfg.hostServer [importClient saveGrant];
-    myModules.codexGeneratedSkills.googleWorkspaceMcpCommand = server.command;
-
-    home.activation.registerGoogleWorkspaceMcp = lib.hm.dag.entryAfter ["writeBoundary" "registerManagedMcpServers"] ''
-      register_workspace_mcp() {
-        local path="$1" definition="$2" temp
-        mkdir -p "$(dirname "$path")"
-        temp="$(mktemp "$path.XXXXXX")"
-        if [ -s "$path" ]; then
-          if ! ${lib.getExe pkgs.jq} -e --argjson server "$definition" \
-            '.mcpServers["google-workspace"] = $server' "$path" > "$temp"; then
-            rm -f "$temp"
-            echo "Could not register Google Workspace MCP in $path" >&2
-            return 0
-          fi
-        else
-          ${lib.getExe pkgs.jq} -n --argjson server "$definition" \
-            '{mcpServers: {"google-workspace": $server}}' > "$temp"
-        fi
-        mv -f "$temp" "$path"
-      }
-
-      ${lib.optionalString (options.services ? t3code && config.services.t3code.enable) ''
-        # T3 Code links this path to ~/.gemini itself, but never over a real file.
-        # Compare before registering below, while both still hold the last switch's entry.
-        profile_mcp=${lib.escapeShellArg "${antigravityProfile}/config/mcp_config.json"}
-        if [ -f "$profile_mcp" ] && [ ! -L "$profile_mcp" ] \
-          && ${lib.getExe' pkgs.diffutils "cmp"} -s "$profile_mcp" "$HOME/.gemini/config/mcp_config.json"; then
-          run rm -f "$profile_mcp"
-        fi
-      ''}
-
-      register_workspace_mcp "$HOME/.claude.json" ${lib.escapeShellArg (builtins.toJSON (server // {type = "stdio";}))}
-      register_workspace_mcp "$HOME/.gemini/settings.json" ${lib.escapeShellArg (builtins.toJSON server)}
-      register_workspace_mcp "$HOME/.gemini/config/mcp_config.json" ${lib.escapeShellArg (builtins.toJSON server)}
-    '';
 
     systemd.user.services.google-workspace-mcp = lib.mkIf cfg.hostServer {
       Unit = {
