@@ -44,6 +44,21 @@ driver for running agents.
 - Deferring tests to CI is fine when they're slow and a local run would add
   little signal. Run them locally when they're fast, and say so when you defer.
 
+## Image and video quality
+
+- Keep type, logos, paths and other artwork as live text or vectors through
+  layout, scaling and compositing. Rasterize once at the final output size,
+  including when rendering video frames. Keep the editable source.
+- For photos and footage, find the highest-resolution original. Never enlarge
+  a thumbnail, screenshot or compressed web asset to fill a larger layout.
+  If the original is too small, rebuild the artwork or choose a better source.
+- Prefer SVG where supported, PNG for raster graphics and lossless or
+  uncompressed intermediates. When lossy encoding is required, encode once
+  from the master at the highest quality the destination accepts.
+- Check the final output at actual display size, including high-density screens
+  and mobile crops. For published work, verify the version the platform serves
+  after processing. Check sharpness and legibility as well as pixel dimensions.
+
 ## Sharing dev-server / preview links over tailscale
 - Start the server bound to all interfaces (e.g. vite's `--host 0.0.0.0` / a
   `dev:lan` script), not just localhost, or the Tailscale link won't connect.

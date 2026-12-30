@@ -1,11 +1,17 @@
 # Railbird constellation
 
 ## Scope
-- Use this guide for requests involving railbird backend/main repo and railbird mobile app work.
+- Use this guide for railbird backend, app, website, marketing and social media work.
 
 ## Name
 - Always write the brand in lowercase, "railbird", in anything people see:
   titles, videos, marketing copy, even at the start of a line.
+
+## Marketing assets
+- Follow the shared image and video quality guidance in `../AGENTS.md`.
+  Go back to the original vectors, type and full-resolution footage for each
+  placement. Check the delivered Page cover, avatar, ad or Reel on desktop and
+  mobile, including platform compression and cropping.
 
 ## Related packages/projects (trigger list)
 - If any of these names are mentioned, open this guide for context.
