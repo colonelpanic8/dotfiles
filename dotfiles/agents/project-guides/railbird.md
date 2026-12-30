@@ -8,6 +8,11 @@
   titles, videos, marketing copy, even at the start of a line.
 
 ## Marketing assets
+- Reuse the approved artwork when updating a placement. The current app and
+  Page profile use `branding/app-icon.svg` in railbird-mobile. The v2 launch
+  pairs lowercase “railbird” with `branding/v2/launch-mark-on-blue.svg` on
+  the right. Preserve the original paths, colors and type. A request for a
+  sharper export or a different crop keeps the existing design.
 - Follow the shared image and video quality guidance in `../AGENTS.md`.
   Go back to the original vectors, type and full-resolution footage for each
   placement. Check the delivered Page cover, avatar, ad or Reel on desktop and
