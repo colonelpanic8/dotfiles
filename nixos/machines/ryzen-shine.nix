@@ -53,7 +53,7 @@
   };
   myModules.gitea-runner.enable = false;
   myModules.postgres.enable = true;
-  myModules.voxtype.enable = true;
+  myModules.voxtype.enable = false;
   myModules.cua = {
     enable = true;
     android = {
