@@ -62,6 +62,7 @@ in {
       listen = "127.0.0.1";
       port = backendPort;
       public_url = "https://${domain}";
+      pools_file = "/var/lib/dominion/config/pools.toml";
       # nginx is the only client: it names the real one in X-Forwarded-For.
       trust_proxy = true;
       agent_seats_per_day = 0;
