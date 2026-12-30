@@ -317,7 +317,7 @@
     };
 
     hyprwinview = {
-      url = "github:colonelpanic8/hyprwinview/f73de0e3196755355a8f286b8099fa9616ca9f57";
+      url = "github:colonelpanic8/hyprwinview/31e487b87d2c08a61ee654a6a848d3eb7179509d";
       inputs.hyprland.follows = "hyprland";
     };
 
