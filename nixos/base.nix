@@ -80,6 +80,7 @@ in {
         };
       };
       services.pcscd.enable = true;
+      services.udev.packages = [pkgs.yubikey-personalization];
 
       # Networking
       environment.etc."ipsec.secrets".text = ''

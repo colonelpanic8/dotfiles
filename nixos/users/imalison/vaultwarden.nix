@@ -103,7 +103,7 @@ in {
         settings = {
           email = "ivanmalison@gmail.com";
           base_url = serverUrl;
-          login_method = "passkey";
+          login_method = "yubikey";
           # Idle seconds; each use restarts the countdown.
           lock_timeout = 12 * 60 * 60;
           pinentry =

@@ -10,20 +10,27 @@
   rustPlatform,
   symlinkJoin,
   writeShellApplication,
+  yubikey-personalization,
   clientsSrc ?
     fetchFromGitHub {
       owner = "colonelpanic8";
       repo = "clients";
-      rev = "9791e71135ebc046b29195c4e6194008ed07589a";
-      hash = "sha256-9aYadzjwnvh9dHVE+p6Sq+wyxB5LCK6iqTvw694nShk=";
+      rev = "87cd82471ed5330a62abd98dfa2ede00f4196b5a";
+      hash = "sha256-8m/riOSuw10U+LLACjdwFja3Ckl8lhqIx8NU1sE76nA=";
     },
 }: let
   version = "2026.10.0";
-  python = python3.withPackages (p: [p.fido2]);
+  python = python3.withPackages (p: [p.fido2 p.cryptography]);
   helper = writeShellApplication {
     name = "bitwarden-passkey-helper";
     text = ''
       exec ${python}/bin/python3 -I ${./passkey-helper.py} --pinentry ${lib.getExe' pinentry-qt "pinentry"} "$@"
+    '';
+  };
+  biometricHelper = writeShellApplication {
+    name = "bitwarden-yubikey-biometric-helper";
+    text = ''
+      exec ${python}/bin/python3 -I ${./yubikey-biometric-helper.py} --ykchalresp ${lib.getExe' yubikey-personalization "ykchalresp"} "$@"
     '';
   };
   # The pinned passkey fork still declares Electron 43 in package.json.
@@ -60,7 +67,9 @@ in
     paths = [app];
     nativeBuildInputs = [makeWrapper];
     postBuild = ''
-      wrapProgram "$out/bin/bitwarden" --set BITWARDEN_PASSKEY_HELPER ${lib.getExe helper}
+      wrapProgram "$out/bin/bitwarden" \
+        --set BITWARDEN_PASSKEY_HELPER ${lib.getExe helper} \
+        --set BITWARDEN_BIOMETRIC_HELPER ${lib.getExe biometricHelper}
     '';
-    passthru = {inherit app helper;};
+    passthru = {inherit app helper biometricHelper;};
   }

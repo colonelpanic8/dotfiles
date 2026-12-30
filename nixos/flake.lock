@@ -3253,11 +3253,11 @@
         "nixpkgs": "nixpkgs_17"
       },
       "locked": {
-        "lastModified": 1794335873,
-        "narHash": "sha256-TXJ0wzHSezLb4EEpU9/+Z86oug8/DjGINojeJ0Yvrs4=",
+        "lastModified": 1798608201,
+        "narHash": "sha256-COTvc8Jx+gXZMzXi7qaTgdD9RexhoKVvZgoPFMygGZg=",
         "owner": "colonelpanic8",
         "repo": "rbw",
-        "rev": "c65d2e00fc023f61c35b3b4d9aa37897e519748b",
+        "rev": "906570aa0021899a1db5eeaced58580ad49b3baa",
         "type": "github"
       },
       "original": {
