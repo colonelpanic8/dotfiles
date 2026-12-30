@@ -7,26 +7,6 @@ driver for running agents.
 - Unless the user or task explicitly says otherwise, start every agent session
   or worker created through T3 Code in the provider's full-permissions mode
   (Codex: `full-access`).
-- When delegating, follow T3 Code's orchestration guidance for choosing between
-  native subagents and its `delegate_task` MCP tool.
-- Give every T3 Code-delegated agent a self-contained initial prompt. It does
-  not inherit the parent's full conversation automatically.
-- Before choosing a provider/model/account for a subagent, run
-  `~/.lib/bin/agent-delegation`. It prints any active override and remaining
-  usage for each provider.
-  - An active override wins over profile notes, skill defaults, and
-    cross-provider pairing advice. Only an explicit choice the user made in
-    the current request beats it.
-  - With no override, steer the heavy, long-running work (implementers, loop
-    workers) toward the provider with the most headroom relative to its reset
-    time. Avoid a provider above ~80% of its weekly window unless the task
-    specifically needs it, and say so when usage changed your pick.
-  - When the user states a standing preference like "use Opus for
-    implementers for now", record it with `agent-delegation set [--for 3d]
-    "<preference>"` (default expiry 7d) and clear it with
-    `agent-delegation clear`. The override is stored in this repo
-    (`dotfiles/agents/delegation-override.json`); commit and push the change
-    so it applies on every machine.
 
 ## Memory
 - Never use Claude Code's auto-memory directory. Record durable guidance in the
