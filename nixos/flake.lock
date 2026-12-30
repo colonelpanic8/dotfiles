@@ -506,11 +506,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795122035,
-        "narHash": "sha256-tStfZ0M6f+laztnaDZD8tWKGWw1pWSuETAI8aepVeIg=",
+        "lastModified": 1798624215,
+        "narHash": "sha256-RCXCeVRsaV2MiCqCAvWBa7DrGW/JDOAoRTxoYnbJT7M=",
         "owner": "colonelpanic8",
         "repo": "dux-shell",
-        "rev": "9b9da5a791f0f6ec881ea71405b879e53859df0a",
+        "rev": "2728f75668fa11fef5672cf723149da7650892c1",
         "type": "github"
       },
       "original": {
