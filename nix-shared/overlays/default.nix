@@ -170,9 +170,9 @@ final: prev: {
   rofi-systemd = prev.rofi-systemd.overrideAttrs (_: {
     src = prev.fetchFromGitHub {
       repo = "rofi-systemd";
-      owner = "IvanMalison";
-      rev = "078bdb833a32cc84538d329085fbfe00c7d4d1b6";
-      sha256 = "sha256-ikwIc8vR2VV3bHXEtLrGgKklpz1NSRUJoJny0iRNViQ=";
+      owner = "colonelpanic8";
+      rev = "440c49fddca5a34f090b0ac0531737e0ce4e7765";
+      sha256 = "sha256-trT53FPSKYnzT2/oHOJCDv029rowDsOPeDrKUq2wEGI=";
     };
   });
 
