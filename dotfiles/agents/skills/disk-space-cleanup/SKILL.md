@@ -23,6 +23,13 @@ and name what will refill it. Freeing enough to get past an error is not done.
 - **Report `df` before and after.** Tool totals and `du` sums double-count
   hardlinks.
 
+## 0. What already runs
+
+`disk-janitor` (`nix-shared/disk-janitor/`) removes clean, pushed, idle worktrees
+and idle Cargo build dirs every 6 hours, and frees more when the disk is filling
+up. `disk-janitor --dry-run` prints what it would remove and why it kept the
+rest. When a cleanup finds something it should have caught, fix it there.
+
 ## 1. Index once
 
 ```bash
@@ -59,9 +66,9 @@ Use the `disk-space-assessment` skill when a durable `ncdu` snapshot is wanted.
 
 ### Nix
 
-`keep-outputs = true` is set in `nixos/nix.nix`, so a normal GC keeps build-time
-compilers, sources and wheels for everything still rooted. `--print-dead` does
-not show them. Price it, then collect with the setting off for that run:
+A host that still has `keep-outputs = true` (`nix config show`) keeps build-time
+compilers, sources and wheels for everything rooted, and `--print-dead` does not
+show them. Price it, then collect with the setting off for that run:
 
 ```bash
 sudo nix-store --gc --print-roots > roots.txt

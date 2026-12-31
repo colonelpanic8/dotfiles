@@ -6,26 +6,14 @@
   dotfilesRoot = config.dotfiles-worktree;
   cargoSweepRustTargets = pkgs.writeShellApplication {
     name = "cargo-sweep-rust-targets";
-    runtimeInputs = [pkgs.cargo-clean-all pkgs.findutils];
+    runtimeInputs = [pkgs.cargo-clean-all];
+    # disk-janitor handles ~/.cargo/build and worktrees.
     text = ''
-      build_root="$HOME/.cargo/build"
       for root in "$HOME/projects" "$HOME/org" "${dotfilesRoot}"; do
         if [[ -d "$root" ]]; then
           cargo-clean-all --yes --keep-days 2 "$root"
         fi
       done
-      # Drop centralized build dirs (build_root/<xx>/<hash>) whose workspace is
-      # gone or idle: remove any hash dir with nothing touched in the last 2
-      # days, then empty shells.
-      if [[ -d "$build_root" ]]; then
-        for dir in "$build_root"/*/*/; do
-          [[ -d "$dir" ]] || continue
-          if [[ -z "$(find "$dir" -newermt '2 days ago' -print -quit)" ]]; then
-            rm -rf "$dir"
-          fi
-        done
-        find "$build_root" -mindepth 1 -type d -empty -delete
-      fi
     '';
   };
 in {

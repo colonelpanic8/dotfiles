@@ -138,7 +138,7 @@
       pkgs,
       ...
     }: {
-      imports = lib.optional manageNix ./nix.nix;
+      imports = [./disk-janitor.nix] ++ lib.optional manageNix ./nix.nix;
       nix.enable = manageNix;
       system.primaryUser = primaryUser;
       system.keyboard = {

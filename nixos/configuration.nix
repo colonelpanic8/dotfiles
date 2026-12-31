@@ -25,6 +25,7 @@
     ./code.nix
     ./computer-use-linux.nix
     ./cua.nix
+    ./disk-janitor.nix
     ./desktop.nix
     ./dominion-navigator.nix
     ./dux/calendar.nix

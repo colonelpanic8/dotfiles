@@ -9,9 +9,8 @@
     name = "sweep-stale-nix-gcroots";
     runtimeInputs = [pkgs.findutils pkgs.coreutils pkgs.git];
     text = ''
-      # With keep-outputs/keep-derivations on, every project .direnv and
-      # result link pins its whole build closure until it is removed.
-      for root in "$HOME/projects" "$HOME/org" "${dotfilesRoot}"; do
+      # Every project .direnv and result link pins its closure until removed.
+      for root in "$HOME/projects" "$HOME/.t3/worktrees" "$HOME/org" "${dotfilesRoot}"; do
         [[ -d "$root" ]] || continue
 
         find "$root" -xdev \( -name node_modules -o -name .git \) -prune -o \
