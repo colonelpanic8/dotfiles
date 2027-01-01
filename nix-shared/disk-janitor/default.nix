@@ -19,6 +19,7 @@
       # slash match the path from the worktree root. Any other ignored file
       # keeps the worktree unless the main checkout has an identical copy.
       rebuildable = [
+        ".agent-routing"
         ".astro"
         ".cxx"
         ".direnv"

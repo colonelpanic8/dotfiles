@@ -38,6 +38,7 @@ HOUR = 3600
 DAY = 24 * HOUR
 GIB = 2**30
 GIT_ENV = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C"}
+IDENTITY = ("-c", "user.name=disk-janitor", "-c", "user.email=disk-janitor@localhost")
 IN_PROGRESS = (
     "rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD",
     "REVERT_HEAD", "BISECT_LOG", "sequencer",
@@ -240,6 +241,32 @@ def made_commits(path):
     return not all(action.startswith(("checkout:", "clone:")) for action in actions)
 
 
+def published_content(path):
+    """Whether a remote already has HEAD's changes under other commit ids.
+
+    Covers squash and rebase merges into main, and a branch that was rebased and
+    force-pushed from somewhere else.
+    """
+    patterns = ["refs/remotes/*/main", "refs/remotes/*/master"]
+    branch = git(path, "branch", "--show-current").strip()
+    if branch:
+        patterns.append(f"refs/remotes/*/{branch}")
+    for ref in git(path, "for-each-ref", "--format=%(refname)", *patterns).split():
+        try:
+            base = git(path, "merge-base", "HEAD", ref).strip()
+            # `git cherry` ignores merge commits, which can carry their own changes.
+            if not git(path, "rev-list", "--merges", "--max-count=1", f"{ref}..HEAD").strip():
+                commits = git(path, "cherry", ref, "HEAD").splitlines()
+                if commits and all(line.startswith("-") for line in commits):
+                    return True
+            squashed = git(path, *IDENTITY, "commit-tree", "HEAD^{tree}", "-p", base, "-m", "x")
+            if git(path, "cherry", ref, squashed.strip()).startswith("-"):
+                return True
+        except Unknown:
+            continue
+    return False
+
+
 def orphaned_commits(path, git_dir):
     """Commits made in the worktree that only its own reflog still knows about."""
     try:
@@ -249,8 +276,9 @@ def orphaned_commits(path, git_dir):
         return []
     if not seen:
         return []
-    # All of these are ancestors of the tips that `--not --all` leaves behind.
-    out = git(path, "rev-list", "--ignore-missing", "--stdin", "--not", "--all", stdin=seen)
+    # Not --all: that includes HEAD, which goes away with the worktree.
+    known = ("--not", "--glob=refs/*")
+    out = git(path, "rev-list", "--ignore-missing", "--stdin", *known, stdin=seen)
     left = set(out.split())
     return [sha for sha in seen if sha in left]
 
@@ -262,9 +290,8 @@ def preserve_commits(tree, git_dir):
         return
     empty = git(tree.repo, "hash-object", "-w", "-t", "tree", "--stdin", stdin=()).strip()
     parents = [arg for sha in orphans for arg in ("-p", sha)]
-    identity = ("-c", "user.name=disk-janitor", "-c", "user.email=disk-janitor@localhost")
     message = f"Commits from removed worktree {tree.path}"
-    keeper = git(tree.repo, *identity, "commit-tree", empty, *parents, "-m", message).strip()
+    keeper = git(tree.repo, *IDENTITY, "commit-tree", empty, *parents, "-m", message).strip()
     name = re.sub(r"[^A-Za-z0-9_-]+", "-", os.path.basename(tree.path)).strip("-") or "worktree"
     git(tree.repo, "update-ref", f"refs/disk-janitor/{name}-{keeper[:10]}", keeper)
 
@@ -294,7 +321,7 @@ def keep_reason(tree, git_dir, config):
     for line in git(tree.path, "ls-files", "-v", "-z").split("\0"):
         if line[:1].islower() or (line[:1] == "S" and os.path.lexists(f"{tree.path}/{line[2:]}")):
             return "hidden index flags"
-    if unpushed(tree.path):
+    if unpushed(tree.path) and not published_content(tree.path):
         return "unpushed"
     # Submodule repositories live inside the worktree's git dir and go with it.
     for line in git(tree.path, "submodule", "status", "--recursive").splitlines():
@@ -456,8 +483,13 @@ class Janitor:
         for name in strip:
             path = f"{tree.path}/{name}"
             _, size = tree_stats(path)
+            parent = os.path.dirname(path)
+            before = os.stat(parent)
             if self.delete(path):
                 self.log("strip", size, path)
+                if not self.dry_run:
+                    # Otherwise the deletion itself reads as recent activity.
+                    os.utime(parent, ns=(before.st_atime_ns, before.st_mtime_ns))
 
     def delete(self, path):
         if self.dry_run:

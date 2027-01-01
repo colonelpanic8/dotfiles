@@ -97,6 +97,57 @@ def test_abandoned_commit_survives_worktree_removal(env):
     run(env.repo, "cat-file", "-e", sha)
 
 
+def edit(path, text, message="edit"):
+    (path / "package.json").write_text(text)
+    run(path, "commit", "-qam", message)
+
+
+def test_squash_merged_branch_counts_as_pushed(env):
+    path = env.add("topic")
+    edit(path, '{"a":1}')
+    edit(path, '{"a":2}')
+    edit(env.repo, '{"a":2}', "squashed (#1)")
+    edit(env.repo, '{"a":3}', "later work")
+    run(env.repo, "push", "-q", "origin", "main")
+    env.sweep()
+    assert not path.exists()
+    run(env.repo, "rev-parse", "--verify", "topic")
+
+
+def test_branch_rebased_and_force_pushed_elsewhere_counts_as_pushed(env):
+    path = env.add("topic")
+    edit(path, '{"a":1}')
+    run(env.repo, "commit", "-q", "--allow-empty", "-m", "new base")
+    run(env.repo, "checkout", "-qb", "elsewhere")
+    run(env.repo, "cherry-pick", "topic")
+    run(env.repo, "push", "-q", "origin", "elsewhere:topic")
+    env.sweep()
+    assert not path.exists()
+
+
+def test_work_beyond_what_was_merged_is_kept(env):
+    path = env.add("topic")
+    edit(path, '{"a":1}')
+    edit(env.repo, '{"a":1}', "squashed (#1)")
+    run(env.repo, "push", "-q", "origin", "main")
+    edit(path, '{"a":1,"b":2}')
+    assert env.sweep().kept == {"unpushed": 1}
+    assert path.exists()
+
+
+def test_detached_merged_commit_survives_removal(env):
+    path = env.add("topic")
+    run(path, "checkout", "-q", "--detach")
+    edit(path, '{"a":1}', "original")
+    sha = subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True).strip()
+    edit(env.repo, '{"a":1}', "squashed (#1)")
+    run(env.repo, "push", "-q", "origin", "main")
+    env.sweep()
+    assert not path.exists()
+    run(env.repo, "gc", "-q", "--prune=now")
+    run(env.repo, "cat-file", "-e", sha)
+
+
 def data_in_build(path):
     (path / "build").mkdir()
     (path / "build/results.csv").write_text("1")
@@ -243,6 +294,7 @@ def test_strips_dependencies_from_a_kept_worktree(env):
     (path / "node_modules/x").write_text("x")
     env.sweep()
     assert not (path / "node_modules").exists()
+    assert path.stat().st_mtime == pytest.approx(OLD, abs=1)
     assert (path / "new.txt").exists()
 
 
