@@ -25,10 +25,11 @@ and name what will refill it. Freeing enough to get past an error is not done.
 
 ## 0. What already runs
 
-`disk-janitor` (`nix-shared/disk-janitor/`) removes clean, pushed, idle worktrees
-and idle Cargo build dirs every 6 hours, and frees more when the disk is filling
-up. `disk-janitor --dry-run` prints what it would remove and why it kept the
-rest. When a cleanup finds something it should have caught, fix it there.
+`disk-janitor` (`nix-shared/disk-janitor/`) runs every 6 hours. It removes clean
+worktrees (idle 2 days if pushed, 30 if not) and idle Cargo build dirs, and
+frees more when the disk is filling up. `disk-janitor --dry-run` prints what it
+would remove and why it kept the rest. When a cleanup finds something it should
+have caught, fix it there.
 
 ## 1. Index once
 

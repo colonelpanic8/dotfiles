@@ -241,6 +241,20 @@ def made_commits(path):
     return not all(action.startswith(("checkout:", "clone:")) for action in actions)
 
 
+def submodules(path):
+    """Submodule paths, recursively.
+
+    Read from the index because `git submodule` fails on entries that
+    .gitmodules does not list, as in vendored repositories.
+    """
+    for entry in git(path, "ls-files", "--stage", "-z").split("\0"):
+        if entry.startswith("160000 "):
+            module = f"{path}/{entry.partition(chr(9))[2]}"
+            yield module
+            if os.path.exists(f"{module}/.git"):
+                yield from submodules(module)
+
+
 def published_content(path):
     """Whether a remote already has HEAD's changes under other commit ids.
 
@@ -308,7 +322,7 @@ def precious_file(path, patterns):
     return None
 
 
-def keep_reason(tree, git_dir, config):
+def keep_reason(tree, git_dir, config, age):
     """Why removing the worktree would lose something, or None."""
     rebuildable = config["rebuildable"]
     for name in IN_PROGRESS:
@@ -321,12 +335,16 @@ def keep_reason(tree, git_dir, config):
     for line in git(tree.path, "ls-files", "-v", "-z").split("\0"):
         if line[:1].islower() or (line[:1] == "S" and os.path.lexists(f"{tree.path}/{line[2:]}")):
             return "hidden index flags"
-    if unpushed(tree.path) and not published_content(tree.path):
+    # The commits outlive the worktree, on their branch or through preserve_commits.
+    if (
+        age < config["unpushed_idle_days"] * DAY
+        and unpushed(tree.path)
+        and not published_content(tree.path)
+    ):
         return "unpushed"
     # Submodule repositories live inside the worktree's git dir and go with it.
-    for line in git(tree.path, "submodule", "status", "--recursive").splitlines():
-        module = f"{tree.path}/{line[1:].split(' ')[1]}"
-        if line.startswith("-"):
+    for module in submodules(tree.path):
+        if not os.path.exists(f"{module}/.git"):
             if os.path.isdir(module) and os.listdir(module):
                 return f"files in uninitialised submodule {os.path.relpath(module, tree.path)}"
             continue
@@ -440,7 +458,7 @@ class Janitor:
             age = self.now - last_activity(tree, git_dir, threads)
             if age < config["idle_days"] * DAY:
                 return "keep", "recent", []
-            reason = keep_reason(tree, git_dir, config)
+            reason = keep_reason(tree, git_dir, config, age)
             if reason is None:
                 return "remove", f"idle {age / DAY:.0f}d", []
             strip = []

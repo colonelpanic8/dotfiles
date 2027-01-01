@@ -13,6 +13,8 @@
       roots = ["~/.t3/worktrees/*/*" "~/.paseo/worktrees/*/*" "~/.codex/worktrees/*/*"];
       exclude = [];
       idle_days = 2;
+      # Clean worktrees whose commits are only local; the commits are kept.
+      unpushed_idle_days = 30;
       strip_idle_days = 3;
       t3_database = "~/.t3/userdata/statev2.sqlite";
       # Git-ignored names a removable worktree may contain. Patterns with a

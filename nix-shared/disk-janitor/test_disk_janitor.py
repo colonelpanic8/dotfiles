@@ -48,7 +48,7 @@ def env(tmp_path, monkeypatch):
     config = {
         "worktrees": {
             "users": ["me"], "repos": ["~/projects/*"], "roots": [], "exclude": [],
-            "idle_days": 2, "strip_idle_days": 3, "rebuildable": ["node_modules", "build"],
+            "idle_days": 2, "unpushed_idle_days": 30, "strip_idle_days": 3, "rebuildable": ["node_modules", "build"],
             "inspect": ["build"], "precious": ["*.csv"],
             "t3_database": str(tmp_path / "t3.sqlite"),
         },
@@ -133,6 +133,21 @@ def test_work_beyond_what_was_merged_is_kept(env):
     edit(path, '{"a":1,"b":2}')
     assert env.sweep().kept == {"unpushed": 1}
     assert path.exists()
+
+
+@pytest.mark.parametrize("detached", [False, True])
+def test_long_idle_unpushed_worktree_goes_but_its_commits_stay(env, detached):
+    path = env.add("topic")
+    if detached:
+        run(path, "checkout", "-q", "--detach")
+    edit(path, '{"a":1}', "only local")
+    sha = subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True).strip()
+    env.sweep(now=OLD + 29 * dj.DAY)
+    assert path.exists()
+    env.sweep(now=OLD + 31 * dj.DAY)
+    assert not path.exists()
+    run(env.repo, "gc", "-q", "--prune=now")
+    run(env.repo, "cat-file", "-e", sha)
 
 
 def test_detached_merged_commit_survives_removal(env):
@@ -285,6 +300,20 @@ def test_submodule_commit_fetched_by_hash_does_not_block(env):
     assert env.sweep().kept == {"unpushed submodule": 1}
     assert not fetched.exists()
     assert local.exists()
+
+
+def test_unlisted_submodule_blocks_only_when_it_has_files(env):
+    sha = subprocess.check_output(["git", "-C", str(env.repo), "rev-parse", "HEAD"], text=True)
+    run(env.repo, "update-index", "--add", "--cacheinfo", f"160000,{sha.strip()},vendored")
+    run(env.repo, "commit", "-qm", "vendor")
+    run(env.repo, "push", "-q", "origin", "main")
+    (env.repo / "vendored").mkdir(exist_ok=True)
+    empty, used = env.add("empty"), env.add("used")
+    (used / "vendored").mkdir(exist_ok=True)
+    (used / "vendored/notes.txt").write_text("x")
+    env.sweep()
+    assert not empty.exists()
+    assert used.exists()
 
 
 def test_strips_dependencies_from_a_kept_worktree(env):
